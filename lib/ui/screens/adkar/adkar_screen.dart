@@ -22,7 +22,7 @@ class AdkarScreen extends StatelessWidget {
     return GetX<AdkarController>(
       builder: (ctrl) => PopScope(
         canPop: ctrl.count.value == 0 || ctrl.showExitButton.value,
-        onPopInvoked: (didPop) {
+        onPopInvokedWithResult: (didPop, result) {
           if (ctrl.count.value != 0 && !ctrl.showExitButton.value) {
             log('disposes **1 ${ctrl.count.value != 0 || ctrl.showExitButton.value}');
             ctrl.showAdkarCalculator.value = true;

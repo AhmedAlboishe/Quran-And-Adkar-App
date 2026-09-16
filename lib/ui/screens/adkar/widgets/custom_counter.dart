@@ -57,7 +57,7 @@ class _CustomCounterState extends State<CustomCounter>
           child: Container(
             height: getProportionateScreenWidth(80),
             decoration: BoxDecoration(
-              color: context.theme.colorScheme.background,
+              color: context.theme.colorScheme.surface,
               boxShadow: [
                 BoxShadow(
                   color: Get.isDarkMode

@@ -25,7 +25,7 @@ class _CustomPraiseState extends State<CustomPraise>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
       child: PhysicalModel(
-        color: context.theme.colorScheme.background,
+        color: context.theme.colorScheme.surface,
         shadowColor: Get.isDarkMode
             ? const Color.fromARGB(255, 100, 100, 100)
             : const Color(0xFF000000),
@@ -118,7 +118,8 @@ class _CustomPraiseState extends State<CustomPraise>
                     Expanded(
                       child: GestureDetector(
                         onTap: () {
-                          Share.share(widget.titel);
+                          SharePlus.instance
+                              .share(ShareParams(text: widget.titel));
                         },
                         child: Image.asset(
                           'assets/icons/share-2.png',

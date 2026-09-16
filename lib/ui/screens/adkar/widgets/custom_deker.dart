@@ -34,7 +34,7 @@ class CustomDeker extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
                 child: PhysicalModel(
-                  color: context.theme.colorScheme.background,
+                  color: context.theme.colorScheme.surface,
                   shadowColor: context.theme.colorScheme.onSecondary
                       .withValues(alpha: 0.5),
                   elevation: 4,

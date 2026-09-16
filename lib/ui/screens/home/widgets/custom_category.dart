@@ -30,7 +30,7 @@ class _CustomCategoryState extends State<CustomCategory>
           );
         },
         child: PhysicalModel(
-          color: context.theme.colorScheme.background,
+          color: context.theme.colorScheme.surface,
           shadowColor: Get.isDarkMode
               ? const Color.fromARGB(255, 100, 100, 100)
               : const Color(0xFF000000),

@@ -30,7 +30,7 @@ class CustomAdkar extends StatelessWidget {
         child: Container(
           height: getProportionateScreenWidth(75),
           decoration: BoxDecoration(
-            color: context.theme.colorScheme.background,
+            color: context.theme.colorScheme.surface,
             boxShadow: [
               BoxShadow(
                 color: Get.isDarkMode
@@ -75,7 +75,7 @@ class WavePainter extends CustomPainter {
     Size size,
   ) {
     var paint = Paint()
-      ..color = context.theme.colorScheme.background
+      ..color = context.theme.colorScheme.surface
       ..style = PaintingStyle.fill;
     Path path = Path();
     path.lineTo(0, size.height);

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:quran/ui/size_config.dart';
-import 'package:quran/ui/theme.dart';
 
 import '../controller/islamic_controller.dart';
 

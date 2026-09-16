@@ -31,9 +31,9 @@ class EditingDekerWidget extends StatelessWidget {
             ? CrossFadeState.showSecond
             : CrossFadeState.showFirst,
         duration: const Duration(milliseconds: 400),
-        sizeCurve: standardEasing,
-        secondCurve: standardEasing,
-        firstCurve: standardEasing,
+        sizeCurve: Easing.standard,
+        secondCurve: Easing.standard,
+        firstCurve: Easing.standard,
         firstChild: const SizedBox(
           width: double.infinity,
         ),

@@ -19,7 +19,7 @@ class CustomDetails extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
       child: PhysicalModel(
-        color: context.theme.colorScheme.background,
+        color: context.theme.colorScheme.surface,
         shadowColor: Get.isDarkMode
             ? const Color.fromARGB(255, 100, 100, 100)
             : const Color(0xFF000000),

@@ -35,7 +35,7 @@ class ButtonsBar extends StatelessWidget {
         Button(
             title: 'مشاركة',
             onTap: () {
-              Share.share(subTitle);
+              SharePlus.instance.share(ShareParams(text: subTitle));
             },
             asset: 'assets/icons/share-2.png')
       ],

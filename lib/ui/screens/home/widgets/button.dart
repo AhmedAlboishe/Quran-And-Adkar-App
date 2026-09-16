@@ -25,7 +25,7 @@ class Button extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
             color: Get.isDarkMode
-                ? context.theme.colorScheme.background
+                ? context.theme.colorScheme.surface
                 : white.withValues(alpha: 0.2),
             border: Border.all(
               color:

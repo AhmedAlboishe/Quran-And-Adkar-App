@@ -31,7 +31,7 @@ class ShortDeker extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(15),
             // color: darkPrimaryClr.withValues(alpha: 0.5),
-            color: context.theme.colorScheme.background,
+            color: context.theme.colorScheme.surface,
             border: Border.all(
               // color: context.theme.colorScheme.onSecondary,
               // color: context.theme.iconTheme.color!,
