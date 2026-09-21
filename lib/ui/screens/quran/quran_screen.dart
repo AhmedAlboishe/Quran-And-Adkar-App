@@ -1,33 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:quran/ui/theme.dart';
 import 'package:quran_library/quran.dart';
 
+import '../../theme.dart';
+import 'controllers/last_read_services.dart';
+
 class QuranScreen extends StatelessWidget {
-  const QuranScreen({
+  QuranScreen({
     super.key,
   });
-
+  final QuranController lastReadService = Get.find();
   @override
   Widget build(BuildContext context) {
     return Theme(
       data: ThemeData(useMaterial3: false),
       child: QuranLibraryScreen(
-        // onPageChanged: (pageNumber) {
-        //   LastReadService().updateLastRead(
-        //     QuranLibrary().quranCtrl.getAyahsByPage(pageNumber).first,
-        //   );
-        // },
-        pageIndex: 55,
+        parentContext: context,
+        onPageChanged: (pageNumber) {
+          lastReadService.updateLastPageWidget();
+        },
         isDark: Get.isDarkMode,
-        bannerStyle: BannerStyle(
-          bannerSvgPath: Get.isDarkMode
-              ? 'assets/svg/banner_night.svg'
-              : 'assets/svg/banner.svg',
-        ),
-        surahNameStyle: SurahNameStyle(
-          surahNameColor: Get.isDarkMode ? const Color(0xFF121212) : null,
-        ),
         downloadFontsDialogStyle: DownloadFontsDialogStyle(
           dividerColor: c3,
           linearProgressBackgroundColor: c3.withValues(alpha: .2),

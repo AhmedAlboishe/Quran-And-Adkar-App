@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:quran/ui/theme.dart';
-
 import 'screens/adkar/all_adkar_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/quran/suras_screen.dart';
 import 'screens/settings/settings_screen.dart';
+import 'theme.dart';
 
 const Color bottonNavBgColor = Color(0xff17203A);
 

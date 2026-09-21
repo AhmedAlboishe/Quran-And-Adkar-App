@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:get/get.dart';
 import 'package:quran/ui/size_config.dart';
-import 'package:wave/config.dart';
+// import 'package:wave/config.dart';
 import 'package:wave/wave.dart';
 
 class CustomCounter extends StatefulWidget {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quran/ui/size_config.dart';
 
+import 'widgets/last_read.dart';
 import 'widgets/surah.dart';
 
 class SurasScreen extends StatelessWidget {
@@ -20,7 +21,7 @@ class SurasScreen extends StatelessWidget {
         body: ListView(
           physics: const BouncingScrollPhysics(),
           children: [
-            // const LastRead(),
+            LastRead(),
             const SizedBox(
               height: 5,
             ),

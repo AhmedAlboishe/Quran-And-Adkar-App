@@ -137,7 +137,7 @@ class Surah extends StatelessWidget {
     return InkWell(
       onTap: () {
         // QuranCtrl.instance.state.currentPageNumber.value = 50;
-        Get.to(() => const QuranScreen());
+        Get.to(() => QuranScreen());
         Future.delayed(const Duration(milliseconds: 10), () {
           QuranLibrary().jumpToSurah(surahIndex + 1);
         });
@@ -183,7 +183,7 @@ class Surah extends StatelessWidget {
             SizedBox(
               width: 100,
               child: Text(
-                '${QuranLibrary().getSurahInfo(surahNumber: surahIndex).revelationType} | ${QuranLibrary().getSurahInfo(surahNumber: surahIndex).ayahsNumber} ${QuranLibrary().getSurahInfo(surahNumber: surahIndex).ayahsNumber < 10 ? 'آيات' : 'آية'}\nصفحة: ${QuranLibrary().quranCtrl.surahs[surahIndex].ayahs.first.page}',
+                '${QuranLibrary().getSurahInfo(surahNumber: surahIndex).revelationType} | ${QuranLibrary().getSurahInfo(surahNumber: surahIndex).ayahsNumber} ${QuranLibrary().getSurahInfo(surahNumber: surahIndex).ayahsNumber < 10 ? 'آيات' : 'آية'}\nصفحة: ${QuranLibrary.quranCtrl.surahs[surahIndex].ayahs.first.page}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                     // fontSize: 17,

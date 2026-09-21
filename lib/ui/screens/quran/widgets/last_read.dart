@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:quran_library/quran.dart';
 
 import '../../../size_config.dart';
 import '../controllers/last_read_services.dart';
 import '../quran_screen.dart';
 
 class LastRead extends StatelessWidget {
-  const LastRead({super.key});
+  LastRead({super.key});
+  final QuranController quranController = Get.find();
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () async {
-        Get.to(() => const QuranScreen());
+        Get.to(() => QuranScreen());
         Future.delayed(const Duration(milliseconds: 10), () {
-          QuranLibrary().jumpToPage(QuranLibrary().quranCtrl.lastPage);
+          quranController.quranLibraryCtrl
+              .jumpToPage(quranController.lastPage.value - 1);
         });
       },
       child: Container(
@@ -47,43 +49,47 @@ class LastRead extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            GetX(
-              init: LastReadService(),
-              builder: (controller) => Center(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        QuranLibrary()
-                            .getCurrentSurahDataByPageNumber(
-                                pageNumber: controller.lastPageRead.value)
-                            .arabicName,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: getProportionateScreenWidth(18),
+            GetBuilder<QuranController>(
+              id: 'last_read',
+              builder: (quranCtrl) {
+                // log('Last Read Page: ${quranCtrl.quranLibrary.currentPageNumber}');
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          quranController.quranLibrary
+                              .getCurrentSurahDataByPageNumber(
+                                  pageNumber:
+                                      quranCtrl.quranLibraryCtrl.lastPage)
+                              .arabicName,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: getProportionateScreenWidth(18),
+                          ),
                         ),
-                      ),
-                      Column(
-                        children: [
-                          const Icon(
-                            Icons.bookmark_added_outlined,
-                            size: 50,
-                          ),
-                          Text(
-                            'صفحة ${controller.lastPageRead.value}',
-                            style: TextStyle(
-                              fontSize: getProportionateScreenWidth(15),
+                        Column(
+                          children: [
+                            const Icon(
+                              Icons.bookmark_added_outlined,
+                              size: 50,
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                            Text(
+                              'صفحة ${quranCtrl.lastPage.value}',
+                              style: TextStyle(
+                                fontSize: getProportionateScreenWidth(15),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         ),

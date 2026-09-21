@@ -8,11 +8,14 @@ import 'package:quran/ui/bottom_nav_bar_icon.dart';
 import 'package:quran/ui/theme.dart';
 import 'package:quran_library/quran.dart';
 
+import 'ui/screens/quran/controllers/last_read_services.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
   await DataClient().database;
-  QuranLibrary().init();
+  QuranLibrary.init();
+  Get.put(QuranController());
 
   // NotifyHelper().initializationNotification();
   // Notify.init();

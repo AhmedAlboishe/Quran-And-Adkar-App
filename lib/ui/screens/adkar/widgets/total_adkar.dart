@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:quran/ui/size_config.dart';
-import 'package:wave/config.dart';
+// import 'package:wave/config.dart';
 import 'package:wave/wave.dart';
 
 class TotalAdkar extends StatefulWidget {

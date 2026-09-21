@@ -57,7 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               CupertinoIcons.info,
               color: context.theme.iconTheme.color!,
             ),
-            title: const Text('إصدار 1.5.0'),
+            title: const Text('إصدار 1.6.0'),
           ),
           // const Spacer(),
           // const Opacity(
