@@ -5,7 +5,6 @@ import '../../../../domain/models/tafsir_book.dart';
 import '../../../../utils/arabic_text.dart';
 import '../../../core/material.dart';
 import '../../../core/theme/app_palette.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -13,6 +12,7 @@ import '../../../core/widgets/controls.dart';
 import '../../../core/widgets/page_layout.dart';
 import '../view_models/tafsir_view_model.dart';
 import 'annotated_view.dart';
+import 'ayah_line.dart';
 
 Future<void> showTafsir(BuildContext context, Ayah ayah) => showAppSheet(
       context,
@@ -58,14 +58,15 @@ class _TafsirSheet extends StatelessWidget {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: AppTabs(
-            labels: [for (final tab in TafsirTab.values) tab.label],
-            selected: model.tab.index,
-            onSelected: (index) => model.openTab(TafsirTab.values[index]),
+        if (model.tabs.length > 1)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: AppTabs(
+              labels: [for (final tab in model.tabs) tab.label],
+              selected: model.tabs.indexOf(model.tab),
+              onSelected: (index) => model.openTab(model.tabs[index]),
+            ),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -108,10 +109,7 @@ class _TafsirSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  model.ayah.text,
-                  style: AppText.quran(24, 48, palette.text),
-                ),
+                AyahLine(model.ayah, size: 24, lineHeight: 48),
                 const SizedBox(height: 16),
                 _content(context),
               ],

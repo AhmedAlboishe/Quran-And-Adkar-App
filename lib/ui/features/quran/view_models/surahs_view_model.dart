@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../../data/repositories/quran_repository.dart';
+import '../../../../domain/models/ayah.dart';
 import '../../../../domain/models/reading_position.dart';
 import '../../../../domain/models/surah.dart';
 
@@ -11,6 +12,7 @@ class SurahsViewModel extends GetxController {
 
   List<Surah> get surahs => _quran.surahs;
   ReadingPosition get lastPosition => _quran.lastPosition;
+  Ayah? get openingAyah => _quran.openingAyah(lastPosition.page);
   String get openingWords => _quran.openingWords(lastPosition.page);
 
   @override

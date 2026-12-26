@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../domain/models/ayah.dart';
 import '../../../../domain/models/reading_position.dart';
 import '../../../../utils/arabic_text.dart';
 import '../../../core/material.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/page_layout.dart';
 import '../view_models/surahs_view_model.dart';
+import '../widgets/ayah_line.dart';
 import '../widgets/surah_row.dart';
 
 class SurahsScreen extends StatelessWidget {
@@ -23,6 +25,7 @@ class SurahsScreen extends StatelessWidget {
           final header = _LastReadingHeader(
             position: model.lastPosition,
             openingWords: model.openingWords,
+            openingAyah: model.openingAyah,
             onTap: () {
               model.prepareLastReading();
               AppRoutes.openReader();
@@ -70,11 +73,15 @@ class _LastReadingHeader extends StatelessWidget {
   const _LastReadingHeader({
     required this.position,
     required this.openingWords,
+    required this.openingAyah,
     required this.onTap,
   });
 
   final ReadingPosition position;
   final String openingWords;
+
+  /// تحل محل [openingWords] في غير رواية حفص.
+  final Ayah? openingAyah;
   final VoidCallback onTap;
 
   @override
@@ -111,15 +118,27 @@ class _LastReadingHeader extends StatelessWidget {
                   const SizedBox(height: 4),
                   SizedBox(
                     height: 60,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        openingWords,
-                        maxLines: 1,
-                        style: AppText.quran(23, 60, palette.onHeader),
-                      ),
-                    ),
+                    child: switch (openingAyah) {
+                      final ayah? => Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: AyahLine(
+                            ayah,
+                            size: 23,
+                            lineHeight: 46,
+                            maxLines: 1,
+                            color: palette.onHeader,
+                          ),
+                        ),
+                      null => FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            openingWords,
+                            maxLines: 1,
+                            style: AppText.quran(23, 60, palette.onHeader),
+                          ),
+                        ),
+                    },
                   ),
                   const SizedBox(height: 4),
                   Row(

@@ -14,6 +14,7 @@ import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/controls.dart';
 import '../view_models/quran_index_view_model.dart';
+import 'ayah_line.dart';
 import 'ribbon_icon.dart';
 import 'surah_row.dart';
 
@@ -182,7 +183,12 @@ class _MarkRow extends StatelessWidget {
           label: 'علامة ${mark.ribbon.label}',
           child: RibbonIcon(mark.ribbon),
         ),
-        title: _AyahLine(mark.ayah.text),
+        title: AyahLine(
+          mark.ayah,
+          size: 20,
+          lineHeight: 38,
+          maxLines: 2,
+        ),
         note: '${mark.ayah.title}، صفحة ${mark.ayah.page.toArabic()}',
         trailing: AppIconButton(
           AppIcons.delete,
@@ -316,7 +322,12 @@ class _SearchState extends State<_Search> {
                     final ayah = ayahs[index - surahs.length - 1];
                     return _IndexRow(
                       onTap: () => _choose(context, ayah.page, ayah),
-                      title: _AyahLine(ayah.text),
+                      title: AyahLine(
+                        ayah,
+                        size: 20,
+                        lineHeight: 38,
+                        maxLines: 2,
+                      ),
                       note: '${ayah.title}، صفحة ${ayah.page.toArabic()}',
                     );
                   },
@@ -325,20 +336,6 @@ class _SearchState extends State<_Search> {
       ],
     );
   }
-}
-
-class _AyahLine extends StatelessWidget {
-  const _AyahLine(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-        text,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: AppText.quran(20, 38, context.palette.text),
-      );
 }
 
 class _IndexRow extends StatelessWidget {

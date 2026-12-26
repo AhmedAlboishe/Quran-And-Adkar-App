@@ -12,8 +12,10 @@ import '../../../../domain/models/ayah.dart';
 import '../../../../domain/models/playback.dart';
 import '../../../../domain/models/reading_position.dart';
 import '../../../../domain/models/reading_ribbon.dart';
+import '../../../../domain/models/riwayah.dart';
 import '../../../../domain/models/surah.dart';
 import '../../../../domain/models/surah_intro.dart';
+import '../../../../utils/arabic_text.dart';
 
 /// ما يظهر أسفل صفحة القراءة، ولا يظهر منه إلا واحد.
 enum ReaderPanel { none, tasmee, autoScroll, player }
@@ -52,6 +54,7 @@ class ReaderViewModel extends GetxController {
 
   /// موضع الإصبع حين حُددت الآية، لتظهر قائمتها بجانبها.
   Offset get pressedAt => _pressedAt;
+  Riwayah get riwayah => _quran.riwayah;
   bool get isTajweedColored => _quran.isTajweedColored;
 
   void setTajweedColored(bool value) => _quran.setTajweedColored(value);
@@ -122,6 +125,23 @@ class ReaderViewModel extends GetxController {
     clearSelection();
     _position = _quran.positionAt(page);
     _quran.goTo(page);
+  }
+
+  /// ما ينطقه قارئ الشاشة عن الصفحة، أو null إن كفته حروفها.
+  ///
+  /// حروف خطوط غير حفص رموز خاصة لا يعرفها النظام. وصفحة كلها منها تُفرغ شجرة
+  /// الوصول في iOS عند فتح أي ورقة فوقها.
+  String? get spokenPage => riwayah.isHafs
+      ? null
+      : [
+          'سورة ${_position.surah.name}، صفحة ${_position.page.toArabic()}',
+          for (final ayah in _quran.ayahsOfPage(_position.page))
+            '${ayah.text} ${ayah.number.toArabic()}',
+        ].join('\n');
+
+  void turnPage(int by) {
+    final page = _position.page + by;
+    if (page >= 1 && page <= QuranRepository.pageCount) openPage(page);
   }
 
   void openAyah(Ayah ayah) {

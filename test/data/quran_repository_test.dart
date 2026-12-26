@@ -4,6 +4,8 @@ import 'package:quran/data/content/divine_names.dart';
 import 'package:quran/data/content/mushaf_index.dart';
 import 'package:quran/data/content/supplications.dart';
 import 'package:quran/data/content/tasbih_phrases.dart';
+import 'package:quran/data/repositories/quran_repository.dart';
+import 'package:quran/domain/models/riwayah.dart';
 
 import '../support/fakes.dart';
 
@@ -35,6 +37,27 @@ void main() {
     expect(at(106), ('النساء', 6));
     expect(at(107), ('المائدة', 6));
     expect(at(604).$2, 30);
+  });
+
+  test('كل جزء يفتح على الصفحة التي فيها أوله', () {
+    // تبدأ هذه الأجزاء وسط الصفحة، فأول آياتها ليس أول الصفحة.
+    expect(juzStartPages[3], 62);
+    expect(juzStartPages[6], 121);
+    expect(juzStartPages[10], 201);
+    expect(juzStartPages[25], 502);
+  });
+
+  test('الرواية تُقرأ من التخزين قبل تحميل المصحف', () {
+    QuranRepository stored(Map<String, Object> values) =>
+        QuranRepository(FakeStore(values));
+    expect(stored({}).riwayah, Riwayah.hafs);
+    expect(stored({'fontsSelected2': 2}).riwayah, Riwayah.warsh);
+    expect(stored({}).ayahCount, 6236);
+  });
+
+  test('لكل رواية قارئها المحفوظ', () {
+    expect(Riwayah.hafs.storageKey('reader'), 'reader');
+    expect(Riwayah.warsh.storageKey('reader'), 'reader_warsh');
   });
 
   test('آخر صفحة محفوظة، وبحدود المصحف', () {

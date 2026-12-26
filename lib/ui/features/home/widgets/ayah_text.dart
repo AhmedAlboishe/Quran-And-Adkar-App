@@ -1,6 +1,7 @@
 import 'package:quran_library/quran_library.dart' show GetSingleAyah;
 
 import '../../../../domain/models/ayah_quote.dart';
+import '../../../../domain/models/riwayah.dart';
 import '../../../core/material.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_text.dart';
@@ -13,12 +14,14 @@ class AyahText extends StatelessWidget {
     super.key,
     required this.color,
     required this.isMushafReady,
+    required this.riwayah,
     required this.isTajweedColored,
   });
 
   final AyahQuote ayah;
   final Color color;
   final bool isMushafReady;
+  final Riwayah riwayah;
   final bool isTajweedColored;
 
   /// يصغر الخط كلما طالت الآية كي يبقى المشهد ظاهراً دون تمرير طويل.
@@ -63,6 +66,10 @@ class AyahText extends StatelessWidget {
                   ],
                 ),
               )
-            : Text(ayah.text, style: _style),
+            // الخط العثماني لحفص وحده، فلا تظهر آية غيره إلا بخط مصحفها.
+            : Visibility.maintain(
+                visible: riwayah.isHafs,
+                child: Text(ayah.text, style: _style),
+              ),
       );
 }

@@ -15,6 +15,7 @@ import '../../../../domain/models/day_period.dart';
 import '../../../../domain/models/dhikr_category.dart';
 import '../../../../domain/models/divine_name.dart';
 import '../../../../domain/models/reading_position.dart';
+import '../../../../domain/models/riwayah.dart';
 import '../../../../utils/arabic_text.dart';
 import '../../../../utils/clock.dart';
 
@@ -33,7 +34,7 @@ class HomeViewModel extends GetxController {
         _sharing = sharing,
         _haptics = haptics,
         _clock = clock,
-        ayah = reflections.randomAyah(),
+        _quote = reflections.randomAyah(),
         divineName = reflections.randomName(),
         supplication = reflections.randomSupplication(),
         tasbih = reflections.randomTasbih();
@@ -49,7 +50,8 @@ class HomeViewModel extends GetxController {
   final HapticsService _haptics;
   final Clock _clock;
 
-  final AyahQuote ayah;
+  /// آية اليوم بترقيم حفص.
+  final AyahQuote _quote;
   final DivineName divineName;
   final String supplication;
   final String tasbih;
@@ -57,6 +59,8 @@ class HomeViewModel extends GetxController {
   late final AppLifecycleListener _lifecycle;
   Map<DhikrCategory, int> _counts = const {};
   int _tasbihCount = 0;
+  late AyahQuote _ayah = _quote;
+  late Riwayah _riwayah = _quran.riwayah;
   bool _isAyahReady = false;
 
   int get tasbihCount => _tasbihCount;
@@ -78,10 +82,20 @@ class HomeViewModel extends GetxController {
         '${hijriMonthNames[hijri.month - 1]} ${hijri.year.toArabic()}\u00A0هـ';
   }
 
+  /// آية اليوم في الرواية المعروضة.
+  AyahQuote get ayah => _ayah;
+
+  Riwayah get riwayah => _quran.riwayah;
+
   String get ayahReference {
     final numbers = ayah.ayahNumbers.map((number) => number.toArabic());
+    final noun = switch (numbers.length) {
+      1 => 'الآية',
+      2 => 'الآيتان',
+      _ => 'الآيات',
+    };
     return 'سورة ${surahs[ayah.surahNumber - 1].name}، '
-        '${numbers.length == 1 ? 'الآية' : 'الآيتان'} ${numbers.join(' و')}';
+        '$noun ${numbers.join(' و')}';
   }
 
   /// هل جُهّز خط المصحف لآية اليوم؟
@@ -102,7 +116,7 @@ class HomeViewModel extends GetxController {
     super.onInit();
     _dhikr.addListener(_loadCounts);
     _quran
-      ..addListener(update)
+      ..addListener(_onQuranChanged)
       ..whenReady(_prepareAyah);
     // قد يعود المستخدم إلى التطبيق وقد تغيّر الوقت أو اليوم.
     _lifecycle = AppLifecycleListener(onResume: update);
@@ -112,13 +126,22 @@ class HomeViewModel extends GetxController {
   @override
   void onClose() {
     _dhikr.removeListener(_loadCounts);
-    _quran.removeListener(update);
+    _quran.removeListener(_onQuranChanged);
     _lifecycle.dispose();
     super.onClose();
   }
 
+  void _onQuranChanged() {
+    if (_quran.isReady && _riwayah != _quran.riwayah) _prepareAyah();
+    update();
+  }
+
   Future<void> _prepareAyah() async {
+    final riwayah = _riwayah = _quran.riwayah;
+    _isAyahReady = false;
+    _ayah = _quran.quoteInRiwayah(_quote);
     await _quran.prepareAyah(ayah.surahNumber, ayah.ayahNumber);
+    if (riwayah != _riwayah) return;
     _isAyahReady = true;
     update();
   }

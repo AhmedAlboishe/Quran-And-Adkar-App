@@ -64,6 +64,7 @@ class ReaderScreen extends StatelessWidget {
                           ReaderTopBar(
                             isVisible: model.areControlsVisible,
                             isReady: model.isReady,
+                            riwayah: model.riwayah,
                             onIndex: () => _openIndex(context, model),
                             onTajweed: () => showTajweedColors(context),
                             onTasmee: model.startTasmee,
@@ -93,17 +94,43 @@ class _Page extends StatelessWidget {
   Widget build(BuildContext context) => GetBuilder<ReaderViewModel>(
         id: ReaderViewModel.pageId,
         builder: (model) => model.isReady
-            ? MushafView(
-                onPageChanged: model.pageChanged,
-                onPagePress: model.pagePressed,
-                onAyahLongPress: model.ayahPressed,
-                onSurahPress: (number) {
-                  if (model.introOf(number) case (:final surah, :final intro)) {
-                    showSurahIntro(context, surah, intro);
-                  }
-                },
+            ? _Spoken(
+                child: MushafView(
+                  onPageChanged: model.pageChanged,
+                  onPagePress: model.pagePressed,
+                  onAyahLongPress: model.ayahPressed,
+                  onSurahPress: (number) {
+                    if (model.introOf(number)
+                        case (:final surah, :final intro)) {
+                      showSurahIntro(context, surah, intro);
+                    }
+                  },
+                ),
               )
             : const Center(child: CircularProgressIndicator()),
+      );
+}
+
+/// يصف الصفحة لقارئ الشاشة حين لا يستطيع نطق حروف خطها.
+class _Spoken extends StatelessWidget {
+  const _Spoken({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => GetBuilder<ReaderViewModel>(
+        builder: (model) {
+          final text = model.spokenPage;
+          final isSpoken = text != null;
+          return Semantics(
+            container: isSpoken,
+            label: text,
+            // يُقلَّب المصحف بالسحب إلى اليمين.
+            onScrollRight: isSpoken ? () => model.turnPage(1) : null,
+            onScrollLeft: isSpoken ? () => model.turnPage(-1) : null,
+            child: ExcludeSemantics(excluding: isSpoken, child: child),
+          );
+        },
       );
 }
 

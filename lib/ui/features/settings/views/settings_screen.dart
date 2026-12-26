@@ -7,6 +7,7 @@ import '../../../core/ornaments/eight_point_star.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/page_layout.dart';
+import '../../quran/widgets/riwayah_sheet.dart';
 import '../view_models/settings_view_model.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -57,10 +58,15 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 32),
                       _PageRow(
+                        title: 'رواية المصحف',
+                        note: model.riwayah,
+                        onTap: () => showRiwayahs(context),
+                        isFirst: true,
+                      ),
+                      _PageRow(
                         title: 'المناسبات الإسلامية',
                         note: model.nextOccasion,
                         onTap: AppRoutes.openOccasions,
-                        isFirst: true,
                       ),
                       _PageRow(
                         title: 'الملاحظات',

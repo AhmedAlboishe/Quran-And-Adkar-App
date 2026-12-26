@@ -104,28 +104,33 @@ class TafsirRepository extends ChangeNotifier {
   }
 
   /// نص [ayah] في الكتاب المختار، أو null إن لم يفسّرها منفردة.
+  ///
+  /// الكتب مرقّمة بعدّ حفص، فتقابل المكتبة آية غيره بآيته أو آياته منه.
   Future<String?> textOf(Ayah ayah) async {
+    final model = ql.QuranCtrl.instance.getAyahByUq(ayah.id);
     if (selected.isTranslation) {
       if (_tafsir.translationList.isEmpty) await _tafsir.fetchTranslate();
-      for (final item in _tafsir.translationList) {
-        if (item.surahNumber == ayah.surah.number &&
-            item.ayahNumber == ayah.number) {
-          return [
-            item.cleanText,
-            for (final MapEntry(:key, :value) in item.footnotes.entries)
-              '($key) $value',
-          ].join('\n\n');
-        }
-      }
-      return null;
+      final item = _tafsir.translationOf(
+        model,
+        (surah, number) => _tafsir.translationList
+            .where((item) =>
+                item.surahNumber == surah && item.ayahNumber == number)
+            .firstOrNull,
+      );
+      if (item == null) return null;
+      return [
+        item.cleanText,
+        for (final MapEntry(:key, :value) in item.footnotes.entries)
+          '($key) $value',
+      ].join('\n\n');
     }
     if (_tafsir.tafseerList.isEmpty) await _tafsir.fetchData(ayah.page);
-    for (final item in _tafsir.tafseerList) {
-      if (item.surahNum == ayah.surah.number && item.ayahNum == ayah.number) {
-        return item.tafsirText;
-      }
-    }
-    return null;
+    return _tafsir.tafsirOf(model, (hafsId) {
+      final (:surah, :ayah) = ql.HafsNumbering.of(hafsId);
+      return _tafsir.tafseerList
+          .where((item) => item.surahNum == surah && item.ayahNum == ayah)
+          .firstOrNull;
+    }).tafsirText;
   }
 
   bool get hasTajweedNotes => _tajweed.isAvailable;

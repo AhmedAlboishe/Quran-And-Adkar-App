@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../../../domain/models/ayah.dart';
 import '../../../../domain/models/reading_ribbon.dart';
+import '../../../../domain/models/riwayah.dart';
 import '../../../../utils/arabic_text.dart';
 import '../../../core/material.dart';
 import '../../../core/ornaments/eight_point_star.dart';
@@ -93,7 +94,10 @@ class AyahStarMenu extends StatelessWidget {
                       isSet: ribbons.contains(ribbon),
                       onTap: () => onRibbon(ribbon),
                     ),
-                  _Action(AppIcons.words, 'الكلمات', onWords),
+                  if (ayah.riwayah.isHafs)
+                    _Action(AppIcons.words, 'الكلمات', onWords)
+                  else
+                    _RiwayahName(ayah.riwayah),
                   _Action(AppIcons.copy, 'نسخ', onCopy),
                 ],
               ),
@@ -362,6 +366,22 @@ class _Action extends StatelessWidget {
       ),
     );
   }
+}
+
+/// يشغل رأس «الكلمات» مع غير حفص، إذ لا بيان لكلماته.
+class _RiwayahName extends StatelessWidget {
+  const _RiwayahName(this.riwayah);
+
+  final Riwayah riwayah;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Text(
+          'رواية\n${riwayah.label.split(' ').first}',
+          textAlign: TextAlign.center,
+          style: AppText.body(13, 20, context.palette.onHeaderMuted),
+        ),
+      );
 }
 
 class _Ribbon extends StatelessWidget {

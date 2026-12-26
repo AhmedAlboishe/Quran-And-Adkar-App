@@ -784,10 +784,11 @@ packages:
   quran_library:
     dependency: "direct main"
     description:
-      name: quran_library
-      sha256: "14c1e37d06342b84f21561a51cf5cfbe441312413da38ff63c8a9c2a389b114b"
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: "6fbc74f720681d953afed669073a277064399907"
+      resolved-ref: "6fbc74f720681d953afed669073a277064399907"
+      url: "https://github.com/alheekmahlib/quran_library.git"
+    source: git
     version: "5.3.1+1"
   record:
     dependency: transitive

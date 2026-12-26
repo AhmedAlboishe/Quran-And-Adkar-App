@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:quran_library/quran_library.dart' as ql;
 
 import '../../domain/models/playback.dart';
+import '../../domain/models/riwayah.dart';
 import '../../domain/models/surah.dart';
 import '../services/network_status.dart';
 import 'quran_repository.dart';
@@ -21,6 +22,7 @@ class SurahRecitationRepository extends ChangeNotifier {
 
   int? _downloading;
   bool _isReady = false;
+  late Riwayah _riwayah;
 
   /// قبل هذا لا يُقرأ من التلاوة إلا فهرس السور.
   bool get isReady => _isReady;
@@ -31,6 +33,8 @@ class SurahRecitationRepository extends ChangeNotifier {
   void _attach() {
     _audio.loadLastSurahAndPosition();
     _isReady = true;
+    _riwayah = _quran.riwayah;
+    _quran.addListener(_followRiwayah);
     everAll(
       [
         _state.isPlaying,
@@ -43,6 +47,17 @@ class SurahRecitationRepository extends ChangeNotifier {
     );
     notifyListeners();
   }
+
+  /// يتبدّل القارئ مع الرواية، فلا يصلح موضع الاستماع السابق.
+  void _followRiwayah() {
+    if (_riwayah == _quran.riwayah) return;
+    _riwayah = _quran.riwayah;
+    _state.lastPosition.value = 0;
+    _state.box.write(ql.StorageConstants.lastPosition, 0);
+    notifyListeners();
+  }
+
+  Riwayah get riwayah => _quran.riwayah;
 
   List<Surah> get surahs => _quran.surahs;
 
@@ -120,7 +135,10 @@ class SurahRecitationRepository extends ChangeNotifier {
     if (index == reciterIndex) return;
     final wasPlaying = isPlaying;
     await _state.stopAllAudio();
-    await _state.box.write(ql.StorageConstants.surahReaderIndex, index);
+    await _state.box.write(
+      _riwayah.storageKey(ql.StorageConstants.surahReaderIndex),
+      index,
+    );
     _state.surahReaderIndex.value = index;
     await _audio.initializeSurahDownloadStatus();
     _state.lastPosition.value = 0;

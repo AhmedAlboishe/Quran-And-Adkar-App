@@ -1,6 +1,7 @@
 import '../../domain/models/surah.dart';
 
 /// فهرس السور في مصحف المدينة (604 صفحات)، مولَّد من بيانات quran_library.
+/// الصفحات واحدة في مصحفي حفص وورش، وعدد الآيات هنا لحفص.
 const List<Surah> surahs = [
   Surah(
       number: 1,
@@ -807,14 +808,14 @@ const List<int> juzStartPages = [
   1,
   22,
   42,
-  63,
+  62,
   82,
   102,
-  122,
+  121,
   142,
   162,
   182,
-  202,
+  201,
   222,
   242,
   262,
@@ -829,7 +830,7 @@ const List<int> juzStartPages = [
   442,
   462,
   482,
-  503,
+  502,
   522,
   542,
   562,

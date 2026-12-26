@@ -35,7 +35,12 @@ class ListeningViewModel extends GetxController {
   Stream<PlaybackProgress> get progress => _recitation.progress;
   List<Reciter> get reciters => _recitation.reciters;
   int get reciterIndex => _recitation.reciterIndex;
-  String get reciterName => _recitation.reciterName;
+
+  /// اسم القارئ، ومعه الرواية إن كانت غير حفص.
+  String get reciterName => _recitation.riwayah.isHafs
+      ? _recitation.reciterName
+      : '${_recitation.reciterName}، ${_recitation.riwayah.label}';
+
   int? get downloading => _recitation.downloadingSurah;
   double get downloadFraction => _recitation.downloadFraction;
   bool isStored(Surah surah) => _recitation.isStored(surah.number);

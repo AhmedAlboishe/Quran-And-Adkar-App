@@ -7,6 +7,7 @@ import '../data/repositories/occasions_repository.dart';
 import '../data/repositories/quran_repository.dart';
 import '../data/repositories/recitation_repository.dart';
 import '../data/repositories/reflections_repository.dart';
+import '../data/repositories/riwayah_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/surah_recitation_repository.dart';
 import '../data/repositories/tafsir_repository.dart';
@@ -39,6 +40,7 @@ class AppBindings extends Bindings {
       ..put(DhikrRepository(DatabaseService(), store), permanent: true)
       ..put(SettingsRepository(store), permanent: true)
       ..put(QuranRepository(store)..initialize(), permanent: true)
+      ..put(RiwayahRepository(Get.find()), permanent: true)
       ..put(RecitationRepository(Get.find()), permanent: true)
       ..put(SurahRecitationRepository(Get.find()), permanent: true)
       ..put(AutoScrollRepository(Get.find()), permanent: true)
@@ -74,6 +76,7 @@ class AppBindings extends Bindings {
       ..put(
         SettingsViewModel(
           settings: Get.find(),
+          quran: Get.find(),
           occasions: Get.find(),
           feedback: Get.find(),
         ),

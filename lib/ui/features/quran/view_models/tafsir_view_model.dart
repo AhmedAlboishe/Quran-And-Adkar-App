@@ -24,8 +24,6 @@ class TafsirViewModel extends GetxController {
         _tafsir = tafsir,
         _ayah = ayah;
 
-  static const _lastAyahId = 6236;
-
   final QuranRepository _quran;
   final TafsirRepository _tafsir;
 
@@ -37,6 +35,10 @@ class TafsirViewModel extends GetxController {
 
   Ayah get ayah => _ayah;
   TafsirTab get tab => _tab;
+
+  /// أحكام التجويد مكتوبة على رواية حفص.
+  List<TafsirTab> get tabs =>
+      _quran.riwayah.isHafs ? TafsirTab.values : const [TafsirTab.tafsir];
   bool get isLoading => _isLoading;
 
   /// نص التبويب المفتوح، أو null إن خلا المصدر من بيان لهذه الآية.
@@ -50,7 +52,7 @@ class TafsirViewModel extends GetxController {
   bool get hasTajweedNotes => _tafsir.hasTajweedNotes;
   double? get tajweedDownload => _tafsir.tajweedDownload;
 
-  bool get hasNext => _ayah.id < _lastAyahId;
+  bool get hasNext => _ayah.id < _quran.ayahCount;
   bool get hasPrevious => _ayah.id > 1;
 
   @override

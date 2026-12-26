@@ -16,6 +16,7 @@ import 'package:quran/data/repositories/word_info_repository.dart';
 import 'package:quran/data/repositories/occasions_repository.dart';
 import 'package:quran/data/repositories/quran_repository.dart';
 import 'package:quran/data/repositories/reflections_repository.dart';
+import 'package:quran/data/repositories/riwayah_repository.dart';
 import 'package:quran/data/repositories/settings_repository.dart';
 import 'package:quran/data/services/haptics_service.dart';
 import 'package:quran/data/services/sharing_service.dart';
@@ -93,6 +94,7 @@ Future<void> pumpApp(
     ..put<DhikrRepository>(dhikr)
     ..put<SettingsRepository>(settings)
     ..put<QuranRepository>(quran)
+    ..put<RiwayahRepository>(FakeRiwayahs(quran))
     ..put<RecitationRepository>(FakeRecitation(quran))
     ..put<SurahRecitationRepository>(FakeSurahRecitation(quran))
     ..put<AutoScrollRepository>(FakeAutoScroll(quran))
@@ -122,6 +124,7 @@ Future<void> pumpApp(
     ..put(
       SettingsViewModel(
         settings: settings,
+        quran: quran,
         occasions: occasions,
         feedback: feedback,
         clock: clock,

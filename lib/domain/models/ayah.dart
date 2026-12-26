@@ -1,4 +1,5 @@
 import '../../utils/arabic_text.dart';
+import 'riwayah.dart';
 import 'surah.dart';
 
 /// آية بموضعها ونصها.
@@ -9,9 +10,10 @@ class Ayah {
     required this.number,
     required this.page,
     required this.text,
+    this.riwayah = Riwayah.hafs,
   });
 
-  /// ترتيبها في المصحف كله، من 1 إلى 6236.
+  /// ترتيبها في مصحف روايتها كله، من 1 إلى 6236 في حفص.
   final int id;
   final Surah surah;
 
@@ -19,6 +21,9 @@ class Ayah {
   final int number;
   final int page;
   final String text;
+
+  /// الرواية التي منها رقم الآية ونصها.
+  final Riwayah riwayah;
 
   /// «الكهف، الآية ٢٤»
   String get title => '${surah.name}، الآية ${number.toArabic()}';

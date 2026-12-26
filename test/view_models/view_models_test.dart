@@ -5,18 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran/data/content/ayah_quotes.dart';
 import 'package:quran/data/repositories/feedback_repository.dart';
 import 'package:quran/data/repositories/occasions_repository.dart';
+import 'package:quran/data/repositories/quran_repository.dart';
 import 'package:quran/data/repositories/reflections_repository.dart';
 import 'package:quran/data/repositories/settings_repository.dart';
 import 'package:quran/domain/models/dhikr_category.dart';
 import 'package:quran/domain/models/occasion.dart';
+import 'package:quran/domain/models/playback.dart';
+import 'package:quran/domain/models/riwayah.dart';
+import 'package:quran/domain/models/tasmee.dart';
 import 'package:quran/ui/features/dhikr/view_models/dhikr_categories_view_model.dart';
 import 'package:quran/ui/features/home/view_models/home_view_model.dart';
-import 'package:quran/ui/features/occasions/view_models/occasions_view_model.dart';
-import 'package:quran/domain/models/playback.dart';
-import 'package:quran/domain/models/tasmee.dart';
-import 'package:quran/ui/features/quran/view_models/reader_view_model.dart';
-import 'package:quran/ui/features/quran/view_models/quran_index_view_model.dart';
 import 'package:quran/ui/features/listening/view_models/listening_view_model.dart';
+import 'package:quran/ui/features/occasions/view_models/occasions_view_model.dart';
+import 'package:quran/ui/features/quran/view_models/quran_index_view_model.dart';
+import 'package:quran/ui/features/quran/view_models/reader_view_model.dart';
 import 'package:quran/ui/features/quran/view_models/tafsir_view_model.dart';
 import 'package:quran/ui/features/quran/view_models/tasmee_view_model.dart';
 import 'package:quran/ui/features/settings/view_models/settings_view_model.dart';
@@ -153,6 +155,27 @@ void main() {
       expect(quran.lastPage, 293);
       reader.openAyah(ayah(page: 555));
       expect(reader.position.page, 555);
+    });
+
+    test('صفحة ورش توصف بنصها لقارئ الشاشة، وتُقلَّب من دون لمس', () {
+      quran.pageAyahs = [ayah(number: 13, riwayah: Riwayah.warsh)];
+      expect(reader.spokenPage, isNull);
+      quran.show(Riwayah.warsh);
+      expect(
+        reader.spokenPage,
+        'سورة آل عمران، صفحة ٥١\n${quran.pageAyahs.first.text} ١٣',
+      );
+
+      reader.turnPage(1);
+      expect(quran.lastPage, 52);
+      reader
+        ..openPage(1)
+        ..turnPage(-1);
+      expect(quran.lastPage, 1);
+      reader
+        ..openPage(QuranRepository.pageCount)
+        ..turnPage(1);
+      expect(quran.lastPage, QuranRepository.pageCount);
     });
 
     test('الضغط يلغي التحديد أولاً ثم يبدّل الأدوات', () async {
@@ -316,6 +339,7 @@ void main() {
     test('الوضع الليلي يُحفظ بمفتاحه القديم', () {
       final store = FakeStore();
       final viewModel = SettingsViewModel(
+        quran: FakeQuran(FakeStore()),
         settings: SettingsRepository(store),
         occasions: OccasionsRepository(),
         feedback: FeedbackRepository(

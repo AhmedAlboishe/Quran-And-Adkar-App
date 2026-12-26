@@ -13,6 +13,7 @@ import 'package:quran/domain/models/dhikr_category.dart';
 import 'package:quran/data/content/mushaf_index.dart';
 import 'package:quran/data/repositories/auto_scroll_repository.dart';
 import 'package:quran/data/repositories/recitation_repository.dart';
+import 'package:quran/data/repositories/riwayah_repository.dart';
 import 'package:quran/data/repositories/surah_recitation_repository.dart';
 import 'package:quran/data/repositories/tafsir_repository.dart';
 import 'package:quran/data/repositories/tasmee_repository.dart';
@@ -22,6 +23,7 @@ import 'package:quran/domain/models/ayah_mark.dart';
 import 'package:quran/domain/models/feedback.dart';
 import 'package:quran/domain/models/playback.dart';
 import 'package:quran/domain/models/reading_ribbon.dart';
+import 'package:quran/domain/models/riwayah.dart';
 import 'package:quran/domain/models/surah.dart';
 import 'package:quran/domain/models/tafsir_book.dart';
 import 'package:quran/domain/models/tasmee.dart';
@@ -137,6 +139,22 @@ class FakeQuran extends QuranRepository {
   final FakeStore store;
   final marked = <AyahMark>[];
   int clearedSelections = 0;
+  Riwayah _riwayah = Riwayah.hafs;
+
+  @override
+  Riwayah get riwayah => _riwayah;
+
+  void show(Riwayah riwayah) {
+    _riwayah = riwayah;
+    notifyListeners();
+  }
+
+  /// آيات كل صفحة، فالمصحف الحقيقي لا يُحمّل في الاختبارات.
+  List<Ayah> pageAyahs = const [];
+
+  @override
+  List<Ayah> ayahsOfPage(int page) => pageAyahs;
+
   final preparedAyahs = <(int, int)>[];
 
   @override
@@ -191,15 +209,65 @@ class FakeQuran extends QuranRepository {
   }
 }
 
+class FakeRiwayahs extends RiwayahRepository {
+  FakeRiwayahs(this.quran) : super(quran);
+
+  final FakeQuran quran;
+  final stored = {Riwayah.hafs};
+  MediaOutcome outcome = MediaOutcome.done;
+
+  @override
+  Riwayah? downloading;
+  @override
+  double get downloadFraction => .45;
+  @override
+  bool isStored(Riwayah riwayah) => stored.contains(riwayah);
+  @override
+  int? sizeOf(Riwayah riwayah) => riwayah.isHafs ? null : 59793813;
+
+  void startDownload(Riwayah riwayah) {
+    downloading = riwayah;
+    notifyListeners();
+  }
+
+  @override
+  void cancelDownload() {
+    downloading = null;
+    notifyListeners();
+  }
+
+  @override
+  Future<MediaOutcome> select(Riwayah riwayah) async {
+    if (!outcome.isDone) return outcome;
+    stored.add(riwayah);
+    quran.show(riwayah);
+    return outcome;
+  }
+
+  @override
+  Future<void> delete(Riwayah riwayah) async {
+    stored.remove(riwayah);
+    notifyListeners();
+  }
+}
+
 const _ayahText = 'رَبَّنَآ ءَاتِنَا فِي ٱلدُّنۡيَا حَسَنَةٗ وَفِي ٱلۡأٓخِرَةِ '
     'حَسَنَةٗ وَقِنَا عَذَابَ ٱلنَّارِ';
 
-Ayah ayah({int id = 1, int surah = 63, int number = 1, int page = 555}) => Ayah(
+Ayah ayah({
+  int id = 1,
+  int surah = 63,
+  int number = 1,
+  int page = 555,
+  Riwayah riwayah = Riwayah.hafs,
+}) =>
+    Ayah(
       id: id,
       surah: surahs[surah - 1],
       number: number,
       page: page,
       text: _ayahText,
+      riwayah: riwayah,
     );
 
 class FakeRecitation extends RecitationRepository {
@@ -266,7 +334,10 @@ class FakeRecitation extends RecitationRepository {
 }
 
 class FakeSurahRecitation extends SurahRecitationRepository {
-  FakeSurahRecitation(this._quran) : super(_quran);
+  // لا يكتمل تحميل المصحف في الاختبار، فلا يتابعه المستودع الأصلي.
+  FakeSurahRecitation(this._quran) : super(_quran) {
+    _quran.addListener(notifyListeners);
+  }
 
   final QuranRepository _quran;
   final played = <(int, Duration?)>[];

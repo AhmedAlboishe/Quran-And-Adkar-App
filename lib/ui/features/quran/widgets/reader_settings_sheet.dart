@@ -15,14 +15,15 @@ import '../view_models/player_view_model.dart';
 import '../view_models/reader_view_model.dart';
 import 'ayah_downloads_sheet.dart';
 import 'reciter_sheet.dart';
+import 'riwayah_sheet.dart';
 
-/// إعدادات القراءة: التجويد والتلاوة والتمرير.
+/// إعدادات القراءة: الرواية والتجويد والتلاوة والتمرير.
 Future<void> showReaderSettings(BuildContext context) => showAppSheet(
       context,
       builder: (context) => const SheetScroll(
         title: 'إعدادات القراءة',
         children: [
-          _TajweedToggle(),
+          _RiwayahSettings(),
           SizedBox(height: 24),
           _RecitationSettings(),
           SizedBox(height: 28),
@@ -65,6 +66,25 @@ Future<void> showTajweedColors(BuildContext context) => showAppSheet(
         ],
       ),
     );
+
+class _RiwayahSettings extends StatelessWidget {
+  const _RiwayahSettings();
+
+  @override
+  Widget build(BuildContext context) => GetBuilder<ReaderViewModel>(
+        builder: (model) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _LinkRow(
+              label: 'رواية المصحف',
+              value: model.riwayah.label,
+              onTap: () => showRiwayahs(context),
+            ),
+            if (model.riwayah.isHafs) const _TajweedToggle(),
+          ],
+        ),
+      );
+}
 
 class _TajweedToggle extends StatelessWidget {
   const _TajweedToggle();

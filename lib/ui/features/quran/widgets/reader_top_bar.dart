@@ -1,3 +1,4 @@
+import '../../../../domain/models/riwayah.dart';
 import '../../../core/material.dart';
 import '../../../core/ornaments/merlons.dart';
 import '../../../core/theme/app_palette.dart';
@@ -11,6 +12,7 @@ class ReaderTopBar extends StatelessWidget {
     super.key,
     required this.isVisible,
     required this.isReady,
+    required this.riwayah,
     required this.onIndex,
     required this.onTajweed,
     required this.onTasmee,
@@ -22,6 +24,9 @@ class ReaderTopBar extends StatelessWidget {
 
   /// قبل تحميل المصحف لا يعمل إلا الرجوع.
   final bool isReady;
+
+  /// ألوان التجويد والتسميع لحفص وحده.
+  final Riwayah riwayah;
   final VoidCallback onIndex;
   final VoidCallback onTajweed;
   final VoidCallback onTasmee;
@@ -68,8 +73,14 @@ class ReaderTopBar extends StatelessWidget {
                         ),
                         button(AppIcons.contents, 'الفهرس والبحث', onIndex),
                         const Spacer(),
-                        button(AppIcons.tajweed, 'ألوان التجويد', onTajweed),
-                        button(AppIcons.mic, 'التسميع', onTasmee),
+                        if (riwayah.isHafs) ...[
+                          button(
+                            AppIcons.tajweed,
+                            'ألوان التجويد',
+                            onTajweed,
+                          ),
+                          button(AppIcons.mic, 'التسميع', onTasmee),
+                        ],
                         button(
                           AppIcons.autoScroll,
                           'التمرير التلقائي',

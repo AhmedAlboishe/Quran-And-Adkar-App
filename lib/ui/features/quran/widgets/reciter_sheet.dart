@@ -11,13 +11,14 @@ Future<int?> showReciters(
 }) =>
     showAppSheet<int>(
       context,
-      heightFactor: .8,
       builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SheetTitle('القارئ'),
-          Expanded(
+          Flexible(
             child: ListView.builder(
+              shrinkWrap: true,
               padding: EdgeInsets.fromLTRB(
                 24,
                 0,

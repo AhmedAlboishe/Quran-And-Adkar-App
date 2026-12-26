@@ -4,6 +4,7 @@ import 'package:quran_library/quran_library.dart' as ql;
 
 import '../../domain/models/ayah.dart';
 import '../../domain/models/playback.dart';
+import '../../domain/models/riwayah.dart';
 import '../services/network_status.dart';
 import 'quran_repository.dart';
 
@@ -20,6 +21,7 @@ class RecitationRepository extends ChangeNotifier {
 
   bool _isAttached = false;
   bool _isOpen = false;
+  late Riwayah _riwayah;
 
   ql.AudioCtrl get _audio => ql.AudioCtrl.instance;
   ql.SurahState get _state => _audio.state;
@@ -43,6 +45,16 @@ class RecitationRepository extends ChangeNotifier {
       (_) => notifyListeners(),
     );
     _audio.addListenerId('ayahDownloadManager', notifyListeners);
+    _riwayah = _quran.riwayah;
+    _quran.addListener(_followRiwayah);
+    notifyListeners();
+  }
+
+  /// توقف المكتبة تلاوة الرواية السابقة وتنتقل إلى قراء الجديدة.
+  void _followRiwayah() {
+    if (_riwayah == _quran.riwayah) return;
+    _riwayah = _quran.riwayah;
+    _isOpen = false;
     notifyListeners();
   }
 
@@ -91,7 +103,7 @@ class RecitationRepository extends ChangeNotifier {
 
   Future<void> _skip(int by) async {
     final id = _state.currentAyahUniqueNumber.value + by;
-    if (id < 1 || id > 6236) return;
+    if (id < 1 || id > _quran.ayahCount) return;
     final target = _quran.ayahById(id);
     if (!isSingle && target.surah.number == current.surah.number) {
       return by > 0
@@ -131,7 +143,10 @@ class RecitationRepository extends ChangeNotifier {
       ql.StorageConstants.ayahAudioPlayerSound,
       ql.ReadersConstants.activeAyahReaders[index].readerNamePath,
     );
-    await _state.box.write(ql.StorageConstants.ayahReaderIndex, index);
+    await _state.box.write(
+      _riwayah.storageKey(ql.StorageConstants.ayahReaderIndex),
+      index,
+    );
     _state.ayahReaderIndex.value = index;
     _audio.update(['change_ayah_reader']);
     notifyListeners();

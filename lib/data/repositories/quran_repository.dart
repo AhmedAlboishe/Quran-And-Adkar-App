@@ -1,17 +1,36 @@
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart' show ever;
 import 'package:quran_library/quran.dart' as ql;
 
 import '../../domain/models/ayah.dart';
 import '../../domain/models/ayah_mark.dart';
+import '../../domain/models/ayah_quote.dart';
 import '../../domain/models/reading_position.dart';
 import '../../domain/models/reading_ribbon.dart';
+import '../../domain/models/riwayah.dart';
 import '../../domain/models/surah.dart';
 import '../../domain/models/surah_intro.dart';
 import '../../utils/annotated_text.dart';
 import '../content/mushaf_index.dart' as index;
 import '../services/key_value_store.dart';
+
+/// الرواية بين نموذجنا ونموذج المكتبة.
+extension RiwayahInLibrary on Riwayah {
+  ql.QuranRecitation get inLibrary => switch (this) {
+        Riwayah.hafs => ql.QuranRecitation.hafsMushafTajweed,
+        Riwayah.warsh => ql.QuranRecitation.warsh,
+      };
+
+  /// لكل رواية قراؤها، وبهذا المفتاح تحفظ المكتبة قارئ كل منها.
+  String storageKey(String key) => isHafs ? key : '${key}_${inLibrary.name}';
+}
+
+extension RiwayahOfLibrary on ql.QuranRecitation {
+  Riwayah get riwayah =>
+      Riwayah.values.firstWhere((riwayah) => riwayah.inLibrary == this);
+}
 
 /// يغلّف quran_library: موضع القراءة ونص الصفحات والعلامات.
 class QuranRepository extends ChangeNotifier {
@@ -22,16 +41,31 @@ class QuranRepository extends ChangeNotifier {
   /// المفتاح الذي تحفظ فيه quran_library آخر صفحة.
   static const _lastPageKey = 'last_page';
 
+  /// والمفتاح الذي تحفظ فيه الرواية المختارة.
+  static const _riwayahKey = 'fontsSelected2';
+
   final KeyValueStore _store;
 
   final _whenReady = <VoidCallback>[];
 
   bool _isReady = false;
+  List<Surah> _surahs = index.surahs;
 
   /// هل اكتمل تحميل نص المصحف؟ الفهرس متاح قبله.
   bool get isReady => _isReady;
 
-  List<Surah> get surahs => index.surahs;
+  /// السور بعدد آياتها في الرواية المعروضة.
+  List<Surah> get surahs => _surahs;
+
+  /// الرواية المعروضة. تُقرأ من التخزين قبل اكتمال التحميل.
+  Riwayah get riwayah => (_isReady
+          ? _controller.currentRecitation
+          : ql.QuranRecitation.fromIndex(_store.read<int>(_riwayahKey) ?? 0))
+      .riwayah;
+
+  /// عدد آيات المصحف في الرواية المعروضة.
+  int get ayahCount =>
+      _surahs.fold(0, (total, surah) => total + surah.ayahCount);
 
   ql.QuranCtrl get _controller => ql.QuranLibrary.quranCtrl;
 
@@ -39,6 +73,14 @@ class QuranRepository extends ChangeNotifier {
     try {
       await ql.QuranLibrary.init();
       _isReady = true;
+      _countAyahs();
+      // تتبدّل الرواية قبل أن تكمل المكتبة ضبط الصفحة والعلامات عليها.
+      ever(_controller.state.fontsSelected, (_) {
+        Future.microtask(() {
+          _countAyahs();
+          notifyListeners();
+        });
+      });
       for (final callback in _whenReady) {
         callback();
       }
@@ -48,6 +90,15 @@ class QuranRepository extends ChangeNotifier {
       log('تعذّر تحميل المصحف', error: error, stackTrace: stackTrace);
     }
   }
+
+  void _countAyahs() => _surahs = riwayah.isHafs
+      ? index.surahs
+      : [
+          for (final surah in index.surahs)
+            surah.withAyahCount(
+              _controller.surahs[surah.number - 1].ayahs.length,
+            ),
+        ];
 
   /// متحكّمات quran_library لا تُستدعى قبل اكتمال تهيئتها، فتنتظرها
   /// بقية المستودعات من هنا.
@@ -61,7 +112,7 @@ class QuranRepository extends ChangeNotifier {
 
   ReadingPosition positionAt(int page) => ReadingPosition(
         page: page,
-        surah: index.surahs.lastWhere(
+        surah: surahs.lastWhere(
           (s) => s.startPage < page || (s.startPage == page && s.opensPage),
         ),
         juz: index.juzStartPages.lastIndexWhere((start) => start <= page) + 1,
@@ -72,13 +123,37 @@ class QuranRepository extends ChangeNotifier {
       index.juzStartPages.map(positionAt).toList();
 
   /// أول [count] كلمة من الصفحة، أو نص فارغ قبل اكتمال التحميل.
+  ///
+  /// لا ترسم خطوط التطبيق ضبط غير حفص، فتُعرض مكانها [openingAyah].
   String openingWords(int page, {int count = 8}) {
-    if (!_isReady) return '';
+    if (!_isReady || !riwayah.isHafs) return '';
     return _controller
         .getPageAyahsByIndex(page - 1)
         .expand((ayah) => ayah.text.trim().split(RegExp(r'\s+')))
         .take(count)
         .join(' ');
+  }
+
+  /// أول آية تبدأ في الصفحة، في غير رواية حفص.
+  Ayah? openingAyah(int page) =>
+      riwayah.isHafs ? null : ayahsOfPage(page).firstOrNull;
+
+  /// الآيات نفسها بترقيم الرواية المعروضة. قد تجمع الآية فيها آيتين من حفص،
+  /// أو تكون جزءاً من آية.
+  AyahQuote quoteInRiwayah(AyahQuote quote) {
+    if (!_isReady || riwayah.isHafs) return quote;
+    final first = ql.HafsNumbering.uqOf(quote.surahNumber, quote.ayahNumber);
+    final last = ql.HafsNumbering.uqOf(quote.surahNumber, quote.lastAyahNumber);
+    final ayahs = _controller.surahs[quote.surahNumber - 1].ayahs
+        .where((ayah) => ayah.hafsLastUQ >= first && ayah.hafsFirstUQ <= last)
+        .toList();
+    if (ayahs.isEmpty) return quote;
+    return AyahQuote(
+      surahNumber: quote.surahNumber,
+      ayahNumber: ayahs.first.ayahNumber,
+      lastAyahNumber: ayahs.last.ayahNumber,
+      text: ayahs.map((ayah) => ayah.text).join(' '),
+    );
   }
 
   /// يحمّل خط صفحة الآية وتخطيطها. من دونهما تُرسم الآية مربعات فارغة.
@@ -115,6 +190,7 @@ class QuranRepository extends ChangeNotifier {
       number: ayah.ayahNumber,
       page: ayah.page,
       text: ayah.text,
+      riwayah: riwayah,
     );
   }
 
@@ -151,6 +227,7 @@ class QuranRepository extends ChangeNotifier {
     );
   }
 
+  /// اختيار المستخدم، ولا أثر له في غير رواية حفص.
   bool get isTajweedColored => _isReady && ql.QuranLibrary().isTajweedEnabled;
 
   void setTajweedColored(bool value) {

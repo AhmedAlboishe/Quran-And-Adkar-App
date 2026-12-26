@@ -38,6 +38,7 @@ class HomeScreen extends StatelessWidget {
                     model.ayah,
                     color: context.palette.onScene,
                     isMushafReady: model.isAyahReady,
+                    riwayah: model.riwayah,
                     isTajweedColored: model.isTajweedColored,
                   ),
                   reference: model.ayahReference,
