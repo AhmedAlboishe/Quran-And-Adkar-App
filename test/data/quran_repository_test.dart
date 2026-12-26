@@ -51,13 +51,20 @@ void main() {
     QuranRepository stored(Map<String, Object> values) =>
         QuranRepository(FakeStore(values));
     expect(stored({}).riwayah, Riwayah.hafs);
-    expect(stored({'fontsSelected2': 2}).riwayah, Riwayah.warsh);
+    for (final riwayah in Riwayah.values) {
+      final index = riwayah.inLibrary.recitationIndex;
+      expect(stored({'fontsSelected2': index}).riwayah, riwayah);
+    }
     expect(stored({}).ayahCount, 6236);
   });
 
   test('لكل رواية قارئها المحفوظ', () {
     expect(Riwayah.hafs.storageKey('reader'), 'reader');
     expect(Riwayah.warsh.storageKey('reader'), 'reader_warsh');
+    expect(
+      {for (final riwayah in Riwayah.values) riwayah.storageKey('reader')},
+      hasLength(Riwayah.values.length),
+    );
   });
 
   test('آخر صفحة محفوظة، وبحدود المصحف', () {

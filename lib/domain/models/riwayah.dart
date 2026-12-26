@@ -1,7 +1,10 @@
 /// رواية المصحف المعروض.
 enum Riwayah {
   hafs('حفص عن عاصم'),
-  warsh('ورش عن نافع');
+  shubah('شعبة عن عاصم'),
+  warsh('ورش عن نافع'),
+  qalun('قالون عن نافع'),
+  douri('الدوري عن أبي عمرو');
 
   const Riwayah(this.label);
 

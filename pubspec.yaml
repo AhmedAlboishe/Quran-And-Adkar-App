@@ -44,7 +44,7 @@ dependencies:
   quran_library:
     git:
       url: https://github.com/alheekmahlib/quran_library.git
-      ref: 6fbc74f720681d953afed669073a277064399907
+      ref: 2b32d1744313e2259fcffb321751f35ecea63a5c
   flutter_svg: ^2.5.1
   sqflite: ^2.4.8
   image_picker: ^1.2.4

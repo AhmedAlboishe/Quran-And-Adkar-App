@@ -64,9 +64,7 @@ class _RiwayahRow extends StatelessWidget {
                   ? 'على الجهاز'
                   : 'تُنزَّل مرة واحدة$size',
       isSelected: model.current == riwayah,
-      onTap: isDownloading || model.opening != null
-          ? null
-          : () => _select(context),
+      onTap: model.isSelectable(riwayah) ? () => _select(context) : null,
       trailing: model.opening == riwayah
           ? const SizedBox.square(
               dimension: 44,
@@ -93,7 +91,7 @@ class _RiwayahRow extends StatelessWidget {
                       color: palette.textMuted,
                       onPressed: () => model.delete(riwayah),
                     )
-                  : isStored
+                  : isStored || !model.isSelectable(riwayah)
                       ? null
                       : AppIconButton(
                           AppIcons.download,

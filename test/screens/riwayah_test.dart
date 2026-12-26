@@ -7,6 +7,7 @@ import 'package:quran/domain/models/playback.dart';
 import 'package:quran/domain/models/riwayah.dart';
 import 'package:quran/ui/core/material.dart';
 import 'package:quran/ui/core/widgets/app_sheet.dart';
+import 'package:quran/ui/core/widgets/controls.dart';
 import 'package:quran/ui/features/quran/widgets/ayah_star_menu.dart';
 import 'package:quran/ui/features/quran/widgets/reader_settings_sheet.dart';
 import 'package:quran/ui/features/quran/widgets/tafsir_sheet.dart';
@@ -29,7 +30,7 @@ void main() {
     ('هاتف', Size(393, 852)),
     ('أفقي', Size(852, 393)),
   ]) {
-    testWidgets('ميزات حفص تختفي مع ورش وتعود: $name', (tester) async {
+    testWidgets('ميزات حفص تختفي مع غيرها وتعود: $name', (tester) async {
       await pumpApp(tester, size: size, textScale: 1.3);
       final quran = Get.find<QuranRepository>() as FakeQuran;
       AppRoutes.openReader();
@@ -86,7 +87,9 @@ void main() {
         );
       }
 
-      await check(Riwayah.warsh, findsNothing);
+      for (final riwayah in Riwayah.values.where((r) => !r.isHafs)) {
+        await check(riwayah, findsNothing);
+      }
       await check(Riwayah.hafs, findsOneWidget);
     });
   }
@@ -102,8 +105,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Finder tool(Riwayah riwayah, String tooltip) => find.descendant(
+          of: find.widgetWithText(ChoiceRow, riwayah.label),
+          matching: find.byTooltip(tooltip),
+        );
+    final others = Riwayah.values.where((r) => !r.isHafs).length;
+
     await open();
-    expect(find.textContaining('٦٠ ميغابايت'), findsOneWidget);
+    expect(find.textContaining('٦٠ ميغابايت'), findsNWidgets(others));
 
     riwayahs.outcome = MediaOutcome.offline;
     await tester.tap(find.text('ورش عن نافع'));
@@ -116,12 +125,18 @@ void main() {
     riwayahs.startDownload(Riwayah.warsh);
     await tester.pumpAndSettle();
     expect(find.text('تُنزَّل ٤٥٪'), findsOneWidget);
+    // لا تُنزَّل روايتان معاً.
+    expect(find.byTooltip('تنزيل'), findsNothing);
+    await tester.tap(find.text(Riwayah.shubah.label));
+    await tester.pumpAndSettle();
+    expect(riwayahs.current, Riwayah.hafs);
     await tester.tap(find.byTooltip('إيقاف التنزيل'));
     await tester.pumpAndSettle();
     expect(riwayahs.downloading, isNull);
+    expect(find.byTooltip('تنزيل'), findsNWidgets(others));
 
     riwayahs.outcome = MediaOutcome.done;
-    await tester.tap(find.byTooltip('تنزيل'));
+    await tester.tap(tool(Riwayah.warsh, 'تنزيل'));
     await tester.pumpAndSettle();
     expect(riwayahs.current, Riwayah.warsh);
     // تُغلق الورقة، ويظهر الاختيار في الإعدادات.
@@ -133,10 +148,11 @@ void main() {
     await tester.tap(find.text('حفص عن عاصم').last);
     await tester.pumpAndSettle();
     await open();
+    await tester.ensureVisible(find.byTooltip('حذف من الجهاز'));
     await tester.tap(find.byTooltip('حذف من الجهاز'));
     await tester.pumpAndSettle();
     expect(riwayahs.isStored(Riwayah.warsh), isFalse);
-    expect(find.byTooltip('تنزيل'), findsOneWidget);
+    expect(tool(Riwayah.warsh, 'تنزيل'), findsOneWidget);
   });
 
   testWidgets('قسم الاستماع يذكر رواية قارئه', (tester) async {

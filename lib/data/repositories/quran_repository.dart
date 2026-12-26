@@ -20,7 +20,10 @@ import '../services/key_value_store.dart';
 extension RiwayahInLibrary on Riwayah {
   ql.QuranRecitation get inLibrary => switch (this) {
         Riwayah.hafs => ql.QuranRecitation.hafsMushafTajweed,
+        Riwayah.shubah => ql.QuranRecitation.shubah,
         Riwayah.warsh => ql.QuranRecitation.warsh,
+        Riwayah.qalun => ql.QuranRecitation.qalun,
+        Riwayah.douri => ql.QuranRecitation.douri,
       };
 
   /// لكل رواية قراؤها، وبهذا المفتاح تحفظ المكتبة قارئ كل منها.
@@ -50,6 +53,7 @@ class QuranRepository extends ChangeNotifier {
 
   bool _isReady = false;
   List<Surah> _surahs = index.surahs;
+  List<int> _juzStartPages = index.juzStartPages;
 
   /// هل اكتمل تحميل نص المصحف؟ الفهرس متاح قبله.
   bool get isReady => _isReady;
@@ -73,11 +77,11 @@ class QuranRepository extends ChangeNotifier {
     try {
       await ql.QuranLibrary.init();
       _isReady = true;
-      _countAyahs();
+      _followRiwayah();
       // تتبدّل الرواية قبل أن تكمل المكتبة ضبط الصفحة والعلامات عليها.
       ever(_controller.state.fontsSelected, (_) {
         Future.microtask(() {
-          _countAyahs();
+          _followRiwayah();
           notifyListeners();
         });
       });
@@ -91,14 +95,24 @@ class QuranRepository extends ChangeNotifier {
     }
   }
 
-  void _countAyahs() => _surahs = riwayah.isHafs
-      ? index.surahs
-      : [
-          for (final surah in index.surahs)
-            surah.withAyahCount(
-              _controller.surahs[surah.number - 1].ayahs.length,
-            ),
-        ];
+  /// يختلف بين الروايات عدّ الآيات، وموضع الجزء الحادي عشر عند الدوري.
+  void _followRiwayah() {
+    if (riwayah.isHafs) {
+      _surahs = index.surahs;
+      _juzStartPages = index.juzStartPages;
+      return;
+    }
+    final loaded = _controller.surahs;
+    _surahs = [
+      for (final surah in index.surahs)
+        surah.withAyahCount(loaded[surah.number - 1].ayahs.length),
+    ];
+    final starts = <int, int>{};
+    for (final ayah in loaded.expand((surah) => surah.ayahs)) {
+      starts.putIfAbsent(ayah.juz, () => ayah.page);
+    }
+    _juzStartPages = starts.values.toList();
+  }
 
   /// متحكّمات quran_library لا تُستدعى قبل اكتمال تهيئتها، فتنتظرها
   /// بقية المستودعات من هنا.
@@ -115,12 +129,12 @@ class QuranRepository extends ChangeNotifier {
         surah: surahs.lastWhere(
           (s) => s.startPage < page || (s.startPage == page && s.opensPage),
         ),
-        juz: index.juzStartPages.lastIndexWhere((start) => start <= page) + 1,
+        juz: _juzStartPages.lastIndexWhere((start) => start <= page) + 1,
       );
 
   /// مواضع بدايات الأجزاء الثلاثين.
   List<ReadingPosition> get juzStarts =>
-      index.juzStartPages.map(positionAt).toList();
+      _juzStartPages.map(positionAt).toList();
 
   /// أول [count] كلمة من الصفحة، أو نص فارغ قبل اكتمال التحميل.
   ///

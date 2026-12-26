@@ -32,6 +32,10 @@ class RiwayahViewModel extends GetxController {
   /// الرواية التي تُفتح ملفاتها الآن، ويستغرق ذلك نحو ثانية.
   Riwayah? get opening => _opening;
 
+  /// تُنزَّل رواية واحدة في كل مرة، ولا يمنع تنزيلها عرض ما على الجهاز.
+  bool isSelectable(Riwayah riwayah) =>
+      opening == null && (isStored(riwayah) || downloading == null);
+
   /// لا تُحذف الرواية المعروضة ولا المضمّنة في التطبيق.
   bool isRemovable(Riwayah riwayah) =>
       !riwayah.isHafs && riwayah != current && isStored(riwayah);

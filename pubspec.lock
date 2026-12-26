@@ -785,8 +785,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "6fbc74f720681d953afed669073a277064399907"
-      resolved-ref: "6fbc74f720681d953afed669073a277064399907"
+      ref: "2b32d1744313e2259fcffb321751f35ecea63a5c"
+      resolved-ref: "2b32d1744313e2259fcffb321751f35ecea63a5c"
       url: "https://github.com/alheekmahlib/quran_library.git"
     source: git
     version: "5.3.1+1"
