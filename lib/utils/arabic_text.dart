@@ -118,6 +118,13 @@ extension ArabicDate on DateTime {
   /// «٨ فبراير ٢٠٢٧»
   String get arabicDate =>
       '${day.toArabic()} ${_gregorianMonthNames[month - 1]} ${year.toArabic()}';
+
+  /// «٨:٠٥ ص»
+  String get arabicTime {
+    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+    final minutes = '$minute'.padLeft(2, '0').toArabicDigits();
+    return '${hour12.toArabic()}:$minutes ${hour < 12 ? 'ص' : 'م'}';
+  }
 }
 
 // التطويل الحامل لهمزة أو ألف خنجرية جزء من الرسم، فلا يُحذف.
@@ -126,6 +133,16 @@ final _decorativeTatweel = RegExp('ـ+(?![\u064B-\u065F\u0670])');
 extension DisplayText on String {
   /// يحذف التطويل الزخرفي من النصوص المخزّنة دون المساس برسمها.
   String get withoutTatweel => replaceAll(_decorativeTatweel, '');
+
+  /// صورة للمقارنة في البحث: بلا تشكيل، وبهمزات وتاءات موحّدة.
+  String get simplified => replaceAll(
+        RegExp('[\u064B-\u065F\u0670\u0640]'),
+        '',
+      )
+          .replaceAll(RegExp('[أإآٱ]'), 'ا')
+          .replaceAll('ى', 'ي')
+          .replaceAll('ة', 'ه')
+          .trim();
 
   /// يحوّل الأرقام داخل النص وحدها: «1.6.0» ← «١.٦.٠».
   String toArabicDigits() =>

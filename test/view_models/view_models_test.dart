@@ -1,18 +1,27 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran/data/content/ayah_quotes.dart';
+import 'package:quran/data/repositories/feedback_repository.dart';
 import 'package:quran/data/repositories/occasions_repository.dart';
 import 'package:quran/data/repositories/reflections_repository.dart';
 import 'package:quran/data/repositories/settings_repository.dart';
 import 'package:quran/domain/models/dhikr_category.dart';
 import 'package:quran/domain/models/occasion.dart';
-import 'package:quran/domain/models/surah.dart';
 import 'package:quran/ui/features/dhikr/view_models/dhikr_categories_view_model.dart';
 import 'package:quran/ui/features/home/view_models/home_view_model.dart';
 import 'package:quran/ui/features/occasions/view_models/occasions_view_model.dart';
+import 'package:quran/domain/models/playback.dart';
+import 'package:quran/domain/models/tasmee.dart';
 import 'package:quran/ui/features/quran/view_models/reader_view_model.dart';
+import 'package:quran/ui/features/quran/view_models/quran_index_view_model.dart';
+import 'package:quran/ui/features/listening/view_models/listening_view_model.dart';
+import 'package:quran/ui/features/quran/view_models/tafsir_view_model.dart';
+import 'package:quran/ui/features/quran/view_models/tasmee_view_model.dart';
 import 'package:quran/ui/features/settings/view_models/settings_view_model.dart';
+import 'package:quran/utils/app_info.dart';
+import 'package:quran/utils/arabic_text.dart';
 import 'package:quran/utils/clock.dart';
 
 import '../support/fakes.dart';
@@ -23,9 +32,9 @@ void main() {
   group('الرئيسية', () {
     late FakeSharing sharing;
 
-    HomeViewModel home(Clock clock) => HomeViewModel(
+    HomeViewModel home(Clock clock, {FakeQuran? quran}) => HomeViewModel(
           dhikr: dhikrRepository(),
-          quran: FakeQuran(FakeStore()),
+          quran: quran ?? FakeQuran(FakeStore()),
           reflections: ReflectionsRepository(const FixedRandom(0)),
           occasions: OccasionsRepository(),
           sharing: sharing = FakeSharing(),
@@ -59,6 +68,33 @@ void main() {
       expect((viewModel..resetTasbih()).tasbihCount, 0);
     });
 
+    testWidgets('خط المصحف لا يُعرض قبل تجهيز صفحة الآية', (tester) async {
+      final quran = _ReadyQuran();
+      final viewModel = home(thursdayMorning, quran: quran);
+      expect(viewModel.isAyahReady, isFalse);
+      viewModel.onInit();
+      await tester.pump();
+      expect(
+        quran.preparedAyahs.single,
+        (viewModel.ayah.surahNumber, viewModel.ayah.ayahNumber),
+      );
+      expect(viewModel.isAyahReady, isTrue);
+      viewModel.onClose();
+    });
+
+    test('أرقام كل مقطع تطابق آخر الآيات في نصه', () {
+      for (final quote in ayahQuotes) {
+        final inText = RegExp('[٠-٩]+')
+            .allMatches(quote.text)
+            .map((match) => match[0])
+            .toList();
+        expect(
+          inText,
+          quote.ayahNumbers.map((number) => number.toArabic()).toList(),
+        );
+      }
+    });
+
     test('نسخ الآية مع مرجعها', () async {
       final viewModel = home(thursdayMorning);
       await viewModel.copyAyah();
@@ -87,12 +123,24 @@ void main() {
   group('القارئ', () {
     late FakeQuran quran;
     late FakeSharing sharing;
+    late FakeRecitation recitation;
+    late FakeAutoScroll scroll;
+    late FakeTasmee tasmee;
     late ReaderViewModel reader;
 
     setUp(() {
       quran = FakeQuran(FakeStore({'last_page': 51}));
       sharing = FakeSharing();
-      reader = ReaderViewModel(quran: quran, sharing: sharing);
+      recitation = FakeRecitation(quran);
+      scroll = FakeAutoScroll(quran);
+      tasmee = FakeTasmee(quran);
+      reader = ReaderViewModel(
+        quran: quran,
+        recitation: recitation,
+        autoScroll: scroll,
+        tasmee: tasmee,
+        sharing: sharing,
+      )..onInit();
     });
 
     test('يبدأ من آخر صفحة ويحفظ الانتقال', () {
@@ -101,22 +149,166 @@ void main() {
       expect(reader.position.page, 293);
       expect(quran.lastPage, 293);
 
-      final Surah kahf = reader.surahs[17];
-      reader.jumpTo(kahf);
-      expect(quran.lastPage, kahf.startPage);
+      reader.openPage(quran.surahs[17].startPage);
+      expect(quran.lastPage, 293);
+      reader.openAyah(ayah(page: 555));
+      expect(reader.position.page, 555);
     });
 
-    test('الضغط يلغي التحديد أولاً ثم يُظهر الأدوات', () async {
-      reader.select(ayahModel(surah: 18, number: 24));
-      expect(reader.selectedTitle, 'الكهف، الآية ٢٤');
+    test('الضغط يلغي التحديد أولاً ثم يبدّل الأدوات', () async {
+      expect(reader.areControlsVisible, isTrue);
+      reader.ayahPressed(ayahModel(surah: 18, number: 24), Offset.zero);
+      expect(reader.areControlsVisible, isFalse);
+      expect(reader.panel, ReaderPanel.none);
+      expect(reader.selectedAyah!.title, 'الكهف، الآية ٢٤');
       await reader.copySelected();
       expect(sharing.copied, '{نص}\n[الكهف، الآية ٢٤]');
 
       reader.pagePressed();
       expect(reader.selectedAyah, isNull);
-      expect((quran.clearedSelections, quran.controlToggles), (1, 0));
+      expect(quran.clearedSelections, 1);
+      expect(reader.areControlsVisible, isTrue);
       reader.pagePressed();
-      expect(quran.controlToggles, 1);
+      expect(reader.areControlsVisible, isFalse);
+    });
+
+    test('تقليب الصفحة يخفي الأدوات إلا أثناء التلاوة', () {
+      recitation.isPlaying = true;
+      reader.pageChanged(52);
+      expect(reader.areControlsVisible, isTrue);
+      recitation.isPlaying = false;
+      reader.pageChanged(53);
+      expect(reader.areControlsVisible, isFalse);
+    });
+
+    test('الاستماع يبدأ من الآية المحددة ويعيد سبب التعذّر', () async {
+      reader.ayahPressed(ayahModel(surah: 18, number: 24), Offset.zero);
+      expect(await reader.listen(single: false), MediaOutcome.done);
+      expect(recitation.played, [(24, false)]);
+      expect(reader.selectedAyah, isNull);
+      expect(reader.areControlsVisible, isTrue);
+
+      recitation.outcome = MediaOutcome.offline;
+      reader.ayahPressed(ayahModel(surah: 18, number: 25), Offset.zero);
+      expect(await reader.listen(single: true), MediaOutcome.offline);
+    });
+
+    test('الرجوع ينهي التمرير ثم التسميع قبل الخروج', () async {
+      await reader.startAutoScroll();
+      expect(reader.panel, ReaderPanel.none);
+      expect(reader.canLeave, isFalse);
+      scroll.togglePause();
+      expect(reader.panel, ReaderPanel.autoScroll);
+      reader.leaveMode();
+      expect(reader.canLeave, isTrue);
+
+      await recitation.play(1, single: false);
+      await reader.startTasmee();
+      expect(recitation.isOpen, isFalse);
+      expect(reader.panel, ReaderPanel.tasmee);
+      expect(reader.areControlsVisible, isFalse);
+      reader.leaveMode();
+      expect(tasmee.isOn, isFalse);
+    });
+
+    test('مغادرة القارئ توقف التمرير والتسميع', () async {
+      await reader.startAutoScroll();
+      await reader.startTasmee();
+      reader.onClose();
+      expect((scroll.isActive, tasmee.isOn), (false, false));
+    });
+  });
+
+  group('أدوات القارئ', () {
+    final quran = FakeQuran(FakeStore());
+
+    test('البحث يجد السورة بلا همزة ولا تشكيل', () {
+      final index = QuranIndexViewModel(quran)..search('ال عمران');
+      expect(index.foundSurahs.single.number, 3);
+      index.search('ربنا');
+      expect(index.foundAyahs, hasLength(12));
+      index.search('ر');
+      expect(index.foundAyahs, isEmpty);
+      index.search('');
+      expect(index.foundSurahs, isEmpty);
+    });
+
+    test('الفهرس يعرف بدايات الأجزاء كلها', () {
+      final juzs = QuranIndexViewModel(quran).juzs;
+      expect(juzs.map((p) => p.juz), List.generate(30, (i) => i + 1));
+      expect(juzs.last.surah.name, 'النبأ');
+    });
+
+    test('التفسير يتجاهل نصاً تأخر عن آيته', () async {
+      final slow = Completer<String?>();
+      final tafsir = FakeTafsir(quran, FakeStore())
+        ..source =
+            (ayah) => ayah.number == 1 ? slow.future : Future.value('الثانية');
+      final model = TafsirViewModel(quran: quran, tafsir: tafsir, ayah: ayah())
+        ..onInit()
+        ..step(1);
+      await pumpEventQueue();
+      slow.complete('الأولى');
+      await pumpEventQueue();
+      expect(model.ayah.id, 2);
+      expect(model.text, 'الثانية');
+      expect(model.isLoading, isFalse);
+    });
+
+    test('حجم خط التفسير يقف عند حدّيه', () {
+      final tafsir = FakeTafsir(quran, FakeStore());
+      final model = TafsirViewModel(quran: quran, tafsir: tafsir, ayah: ayah());
+      for (var i = 0; i < 20; i++) {
+        model.resize(2);
+      }
+      expect((model.fontSize, model.canGrow), (34, false));
+    });
+
+    test('أول تشغيل للسورة يُستأنف من موضعه وحده', () async {
+      final audio = FakeSurahRecitation(quran);
+      final model = ListeningViewModel(audio)..onInit();
+      await model.toggle();
+      await model.toggle();
+      await model.play(quran.surahs[0]);
+      expect(audio.played, [(63, const Duration(seconds: 90)), (1, null)]);
+    });
+
+    test('تلاوة آية في الأثناء لا تضيّع موضع السورة', () async {
+      final audio = FakeSurahRecitation(quran);
+      final model = ListeningViewModel(audio)..onInit();
+      await model.toggle();
+      expect(model.resumeFrom, Duration.zero);
+      audio
+        ..isPlaying = false
+        ..isLoaded = false;
+      await model.toggle();
+      expect(audio.played.last, (63, const Duration(seconds: 90)));
+    });
+
+    test('المعلّم يسجّل الآية المختارة، والتقرير يُعرض مرة', () async {
+      final repository = FakeTasmee(quran)..mode = TasmeeStyleMode.teacher;
+      final recitation = FakeRecitation(quran);
+      final model = TasmeeViewModel(
+        tasmee: repository,
+        recitation: recitation,
+        words: FakeWords(quran),
+      )..onInit();
+      model.stepAyah(1);
+      await model.toggleReciter();
+      expect(recitation.played, [(2, true)]);
+      await model.toggle();
+      expect(recitation.isOpen, isFalse);
+      expect(repository.recordedAyahs, [1]);
+      await model.toggle();
+      expect(model.phase, TasmeePhase.idle);
+
+      repository.report = const TasmeeReport(message: 'تم');
+      expect(model.takeNewReport(), isNotNull);
+      expect(model.takeNewReport(), isNull);
+      repository.report = null;
+      expect(model.takeNewReport(), isNull);
+      repository.report = const TasmeeReport(message: 'تم');
+      expect(model.takeNewReport(), isNotNull);
     });
   });
 
@@ -126,6 +318,11 @@ void main() {
       final viewModel = SettingsViewModel(
         settings: SettingsRepository(store),
         occasions: OccasionsRepository(),
+        feedback: FeedbackRepository(
+          store: store,
+          api: FakeFeedbackApi(),
+          attachments: FakeAttachments(),
+        ),
         clock: thursdayMorning,
       );
       expect(viewModel.isDarkMode, isFalse);
@@ -138,7 +335,7 @@ void main() {
     test('رقم الإصدار المعروض هو رقم pubspec', () {
       final version = RegExp(r'^version: ([\d.]+)', multiLine: true)
           .firstMatch(File('pubspec.yaml').readAsStringSync())![1];
-      expect(SettingsViewModel.appVersion, version);
+      expect(appVersion, version);
     });
 
     test('المناسبة القادمة لا تتكرر في القائمة', () {
@@ -157,4 +354,11 @@ void main() {
       );
     });
   });
+}
+
+class _ReadyQuran extends FakeQuran {
+  _ReadyQuran() : super(FakeStore());
+
+  @override
+  void whenReady(void Function() callback) => callback();
 }

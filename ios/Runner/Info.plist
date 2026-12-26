@@ -47,6 +47,14 @@
 				</array>
 			</dict>
 		</dict>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>لترفق صورة أو فيديو بالملاحظة التي ترسلها.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>يستمع التطبيق إلى تلاوتك أثناء التسميع ليراجعها على جهازك.</string>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>audio</string>
+		</array>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>

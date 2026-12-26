@@ -1,171 +1,189 @@
 import 'package:get/get.dart';
-import 'package:quran_library/quran_library.dart';
 
+import '../../../../domain/models/ayah.dart';
 import '../../../core/material.dart';
 import '../../../core/theme/app_palette.dart';
-import '../../../core/widgets/app_buttons.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/page_layout.dart';
 import '../view_models/reader_view_model.dart';
-import '../widgets/ayah_sheet.dart';
-import '../widgets/mushaf_frame.dart';
+import '../widgets/auto_scroll_panel.dart';
+import '../widgets/ayah_star_menu.dart';
 import '../widgets/mushaf_view.dart';
-import '../widgets/surah_index_sheet.dart';
+import '../widgets/player_panel.dart';
+import '../widgets/quran_index_sheet.dart';
+import '../widgets/reader_panel.dart';
+import '../widgets/reader_settings_sheet.dart';
+import '../widgets/reader_top_bar.dart';
+import '../widgets/surah_intro_sheet.dart';
+import '../widgets/tafsir_sheet.dart';
+import '../widgets/tasmee_panel.dart';
+import '../widgets/words_sheet.dart';
 
+/// صفحة المصحف بملء الشاشة، وأدواتها تظهر فوقها عند لمسها.
 class ReaderScreen extends StatelessWidget {
   const ReaderScreen({super.key});
 
   Future<void> _openIndex(BuildContext context, ReaderViewModel model) async {
-    final surah = await showSurahIndex(
-      context,
-      surahs: model.surahs,
-      current: model.position.surah,
-    );
-    if (surah != null) model.jumpTo(surah);
+    final choice = await showQuranIndex(context);
+    if (choice == null) return;
+    if (choice.ayah case final ayah?) {
+      model.openAyah(ayah);
+    } else {
+      model.openPage(choice.page);
+    }
   }
 
-  void _listen(
+  Future<void> _startAutoScroll(
     BuildContext context,
-    ReaderViewModel model, {
-    required bool single,
-  }) {
-    final ayah = model.selectedAyah;
-    if (ayah == null) return;
-    model.clearSelection();
-    AudioCtrl.instance.playAyah(
-      context,
-      ayah.ayahUQNumber,
-      playSingleAyah: single,
-      isDarkMode: context.palette.brightness == Brightness.dark,
-    );
-  }
-
-  void _openTafsir(BuildContext context, ReaderViewModel model) {
-    final ayah = model.selectedAyah;
-    if (ayah == null) return;
-    model.clearSelection();
-    QuranCtrl.instance.showTafsirOnTap(
-      context: context,
-      isDark: context.palette.brightness == Brightness.dark,
-      ayahNum: ayah.ayahNumber,
-      pageIndex: model.position.page - 1,
-      ayahUQNum: ayah.ayahUQNumber,
-      ayahNumber: ayah.ayahNumber,
-    );
+    ReaderViewModel model,
+  ) async {
+    await model.startAutoScroll();
+    if (context.mounted) showMessage(context, 'المس الصفحة لإيقاف التمرير');
   }
 
   @override
-  Widget build(BuildContext context) => GetBuilder<ReaderViewModel>(
-        builder: (model) => StatusBarStyle(
-          background: context.palette.brightness,
-          child: PopScope(
-            canPop: model.selectedAyah == null,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) model.clearSelection();
-            },
-            child: Scaffold(
-              backgroundColor: context.palette.paper,
-              body: Stack(
-                children: [
-                  SafeArea(
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const AppBackButton(),
-                              Transform.translate(
-                                offset: const Offset(-8, 0),
-                                child: PlainTextButton(
-                                  'الفهرس',
-                                  onPressed: () => _openIndex(context, model),
-                                ),
-                              ),
-                            ],
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: context.palette.paper,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: _Page()),
+            GetBuilder<ReaderViewModel>(
+              builder: (model) => StatusBarStyle(
+                background: model.areControlsVisible
+                    ? Brightness.dark
+                    : context.palette.brightness,
+                child: PopScope(
+                  canPop: model.canLeave,
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (!didPop) model.leaveMode();
+                  },
+                  child: Stack(
+                    children: [
+                      Column(
+                        children: [
+                          ReaderTopBar(
+                            isVisible: model.areControlsVisible,
+                            isReady: model.isReady,
+                            onIndex: () => _openIndex(context, model),
+                            onTajweed: () => showTajweedColors(context),
+                            onTasmee: model.startTasmee,
+                            onAutoScroll: () =>
+                                _startAutoScroll(context, model),
+                            onSettings: () => showReaderSettings(context),
                           ),
-                        ),
-                        Expanded(
-                          child: model.isReady
-                              ? _Mushaf(model)
-                              : const Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                        ),
-                      ],
-                    ),
+                          const Spacer(),
+                          _Panels(model),
+                        ],
+                      ),
+                      Positioned.fill(child: _AyahMenu(model)),
+                    ],
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: AyahSheet(
-                      isVisible: model.selectedAyah != null,
-                      title: model.selectedTitle,
-                      ribbons: model.ribbons,
-                      onRibbon: model.toggleRibbon,
-                      onListen: () => _listen(context, model, single: true),
-                      onListenOnwards: () =>
-                          _listen(context, model, single: false),
-                      onTafsir: () => _openTafsir(context, model),
-                      onCopy: () async {
-                        await model.copySelected();
-                        if (context.mounted) showMessage(context, 'تم النسخ');
-                        model.clearSelection();
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       );
 }
 
-class _Mushaf extends StatelessWidget {
-  const _Mushaf(this.model);
+class _Page extends StatelessWidget {
+  const _Page();
+
+  @override
+  Widget build(BuildContext context) => GetBuilder<ReaderViewModel>(
+        id: ReaderViewModel.pageId,
+        builder: (model) => model.isReady
+            ? MushafView(
+                onPageChanged: model.pageChanged,
+                onPagePress: model.pagePressed,
+                onAyahLongPress: model.ayahPressed,
+                onSurahPress: (number) {
+                  if (model.introOf(number) case (:final surah, :final intro)) {
+                    showSurahIntro(context, surah, intro);
+                  }
+                },
+              )
+            : const Center(child: CircularProgressIndicator()),
+      );
+}
+
+/// قائمة الآية المحددة، فوق الصفحة وأدواتها.
+class _AyahMenu extends StatelessWidget {
+  const _AyahMenu(this.model);
+
+  final ReaderViewModel model;
+
+  Future<void> _listen(BuildContext context, {required bool single}) async {
+    final outcome = await model.listen(single: single);
+    if (context.mounted) showOutcome(context, outcome);
+  }
+
+  Future<void> _copy(BuildContext context) async {
+    await model.copySelected();
+    model.clearSelection();
+    if (context.mounted) showMessage(context, 'تم النسخ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ayah = model.selectedAyah;
+    // يرفع التحديد ثم يفتح الورقة للآية نفسها.
+    void open(Future<void> Function(BuildContext, Ayah) sheet) {
+      model.clearSelection();
+      if (ayah != null) sheet(context, ayah);
+    }
+
+    return IgnorePointer(
+      // لا يستقبل الخاتم لمساً وهو يختفي.
+      ignoring: ayah == null,
+      child: AnimatedSwitcher(
+        duration: AppMotion.normal,
+        reverseDuration: AppMotion.quick,
+        switchInCurve: AppMotion.curve,
+        child: ayah == null
+            ? const SizedBox.shrink()
+            : AyahStarMenu(
+                ayah: ayah,
+                pressedAt: model.pressedAt,
+                ribbons: model.ribbons,
+                onRibbon: model.toggleRibbon,
+                onListen: () => _listen(context, single: true),
+                onListenOnwards: () => _listen(context, single: false),
+                onTafsir: () => open(showTafsir),
+                onWords: () => open(showWords),
+                onCopy: () => _copy(context),
+                onDismiss: model.clearSelection,
+              ),
+      ),
+    );
+  }
+}
+
+/// يعرض اللوح المناسب، ويُبقي محتواه أثناء نزوله.
+class _Panels extends StatefulWidget {
+  const _Panels(this.model);
 
   final ReaderViewModel model;
 
   @override
+  State<_Panels> createState() => _PanelsState();
+}
+
+class _PanelsState extends State<_Panels> {
+  ReaderPanel _shown = ReaderPanel.none;
+
+  @override
   Widget build(BuildContext context) {
-    final isPortrait =
-        MediaQuery.orientationOf(context) == Orientation.portrait;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: MushafView(
-            onPageChanged: model.pageChanged,
-            onPagePress: model.pagePressed,
-            onAyahLongPress: model.select,
-          ),
-        ),
-        if (isPortrait)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Obx(() {
-                final quran = QuranCtrl.instance;
-                // طرق العرض الأخرى والتكبير لا تلتزم حدود الصفحة.
-                final isPlainPage = quran.state.displayMode.value ==
-                        QuranDisplayMode.defaultMode &&
-                    quran.state.scaleFactor.value <= 1;
-                return Visibility(
-                  visible: isPlainPage && !quran.isShowControl.value,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      10,
-                      MushafFrame.labelOverhang,
-                      10,
-                      MushafFrame.medallionOverhang,
-                    ),
-                    child: MushafFrame(position: model.position),
-                  ),
-                );
-              }),
-            ),
-          ),
-      ],
+    final panel = widget.model.panel;
+    if (panel != ReaderPanel.none) _shown = panel;
+    return ReaderPanelShell(
+      isVisible: panel != ReaderPanel.none,
+      child: switch (_shown) {
+        ReaderPanel.none => const SizedBox(width: double.infinity),
+        ReaderPanel.player => const PlayerPanel(),
+        ReaderPanel.autoScroll => const AutoScrollPanel(),
+        ReaderPanel.tasmee => const TasmeePanel(),
+      },
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/page_layout.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/adhkar_cards.dart';
+import '../widgets/ayah_text.dart';
 import '../widgets/divine_name_band.dart';
 import '../widgets/last_reading_tile.dart';
 import '../widgets/tasbih_counter.dart';
@@ -33,7 +34,12 @@ class HomeScreen extends StatelessWidget {
                 VerseScene(
                   greeting: model.period.greeting,
                   date: model.hijriDate,
-                  ayah: model.ayah.text,
+                  ayah: AyahText(
+                    model.ayah,
+                    color: context.palette.onScene,
+                    isMushafReady: model.isAyahReady,
+                    isTajweedColored: model.isTajweedColored,
+                  ),
                   reference: model.ayahReference,
                   onCopy: () => _copy(context, model.copyAyah),
                   onShare: model.shareAyah,

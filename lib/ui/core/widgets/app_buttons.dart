@@ -143,3 +143,40 @@ class CopyShareActions extends StatelessWidget {
         ),
       );
 }
+
+/// زر زيادة أو إنقاص بجوار رقم.
+class StepButton extends StatelessWidget {
+  const StepButton({
+    super.key,
+    required this.symbol,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String symbol;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Tooltip(
+      message: label,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          fixedSize: const Size.square(48),
+          minimumSize: const Size.square(48),
+          padding: EdgeInsets.zero,
+          backgroundColor: palette.field,
+          foregroundColor: palette.text,
+          side: BorderSide(color: palette.textMuted),
+          textStyle: AppText.body(22, 24),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        child: Text(symbol, semanticsLabel: label),
+      ),
+    );
+  }
+}

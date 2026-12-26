@@ -4,7 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:quran/app/app.dart';
+import 'package:quran/data/repositories/auto_scroll_repository.dart';
 import 'package:quran/data/repositories/dhikr_repository.dart';
+import 'package:quran/data/repositories/feedback_repository.dart';
+import 'package:quran/data/repositories/recitation_repository.dart';
+import 'package:quran/data/services/attachment_service.dart';
+import 'package:quran/data/repositories/surah_recitation_repository.dart';
+import 'package:quran/data/repositories/tafsir_repository.dart';
+import 'package:quran/data/repositories/tasmee_repository.dart';
+import 'package:quran/data/repositories/word_info_repository.dart';
 import 'package:quran/data/repositories/occasions_repository.dart';
 import 'package:quran/data/repositories/quran_repository.dart';
 import 'package:quran/data/repositories/reflections_repository.dart';
@@ -14,6 +22,7 @@ import 'package:quran/data/services/sharing_service.dart';
 import 'package:quran/domain/models/dhikr_category.dart';
 import 'package:quran/ui/features/dhikr/view_models/dhikr_categories_view_model.dart';
 import 'package:quran/ui/features/home/view_models/home_view_model.dart';
+import 'package:quran/ui/features/listening/view_models/listening_view_model.dart';
 import 'package:quran/ui/features/quran/view_models/surahs_view_model.dart';
 import 'package:quran/ui/features/settings/view_models/settings_view_model.dart';
 import 'package:quran/ui/features/shell/view_models/shell_view_model.dart';
@@ -47,6 +56,8 @@ Future<void> pumpApp(
   int contentIndex = 0,
   int lastPage = 293,
   Clock clock = thursdayMorning,
+  FakeFeedbackApi? feedbackApi,
+  Map<String, Object> stored = const {},
   Map<DhikrCategory, List<(String, int)>> seed = wakingSeed,
 }) async {
   tester.view
@@ -58,7 +69,18 @@ Future<void> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-  final store = FakeStore({'isDarkMode': dark, 'last_page': lastPage});
+  final store = FakeStore({
+    'isDarkMode': dark,
+    'last_page': lastPage,
+    ...stored,
+  });
+  final attachments = FakeAttachments();
+  final feedback = FeedbackRepository(
+    store: store,
+    api: feedbackApi ?? FakeFeedbackApi(),
+    attachments: attachments,
+    clock: clock,
+  );
   final occasions = OccasionsRepository();
   final dhikr = dhikrRepository(seed: seed, store: store);
   final settings = SettingsRepository(store);
@@ -71,7 +93,15 @@ Future<void> pumpApp(
     ..put<DhikrRepository>(dhikr)
     ..put<SettingsRepository>(settings)
     ..put<QuranRepository>(quran)
+    ..put<RecitationRepository>(FakeRecitation(quran))
+    ..put<SurahRecitationRepository>(FakeSurahRecitation(quran))
+    ..put<AutoScrollRepository>(FakeAutoScroll(quran))
+    ..put<TasmeeRepository>(FakeTasmee(quran))
+    ..put<TafsirRepository>(FakeTafsir(quran, store))
+    ..put<WordInfoRepository>(FakeWords(quran))
     ..put<OccasionsRepository>(occasions)
+    ..put<AttachmentService>(attachments)
+    ..put<FeedbackRepository>(feedback)
     ..put<SharingService>(sharing)
     ..put<HapticsService>(haptics)
     ..put(ShellViewModel(updates: FakeUpdates()))
@@ -87,9 +117,15 @@ Future<void> pumpApp(
       ),
     )
     ..put(SurahsViewModel(quran))
+    ..put(ListeningViewModel(Get.find()))
     ..put(DhikrCategoriesViewModel(dhikr, clock: clock))
     ..put(
-      SettingsViewModel(settings: settings, occasions: occasions, clock: clock),
+      SettingsViewModel(
+        settings: settings,
+        occasions: occasions,
+        feedback: feedback,
+        clock: clock,
+      ),
     );
   await tester.pumpWidget(const TadabburApp());
   await tester.pumpAndSettle();

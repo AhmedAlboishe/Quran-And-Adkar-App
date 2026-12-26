@@ -7,12 +7,24 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/page_layout.dart';
 
 class SurahRow extends StatelessWidget {
-  const SurahRow({super.key, required this.surah, required this.onTap});
+  const SurahRow({
+    super.key,
+    required this.surah,
+    required this.onTap,
+    this.gutter,
+    this.trailing,
+  });
 
   static const height = 68.0;
 
   final Surah surah;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// الهامش الجانبي، وأصله هامش الصفحة.
+  final double? gutter;
+
+  /// يحلّ محل رقم الصفحة ونوع السورة.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +32,7 @@ class SurahRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: context.pagePadding,
+        padding: EdgeInsets.symmetric(horizontal: gutter ?? context.pageGutter),
         child: Container(
           height: height,
           decoration: BoxDecoration(
@@ -54,21 +66,22 @@ class SurahRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'صفحة ${surah.startPage.toArabic()}',
-                    style: AppText.body(14, 22, palette.text),
+              trailing ??
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'صفحة ${surah.startPage.toArabic()}',
+                        style: AppText.body(14, 22, palette.text),
+                      ),
+                      Text(
+                        '${surah.isMeccan ? 'مكية' : 'مدنية'}، '
+                        '${ArabicNoun.ayah.count(surah.ayahCount)}',
+                        style: AppText.body(14, 22, palette.textMuted),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '${surah.isMeccan ? 'مكية' : 'مدنية'}، '
-                    '${ArabicNoun.ayah.count(surah.ayahCount)}',
-                    style: AppText.body(14, 22, palette.textMuted),
-                  ),
-                ],
-              ),
             ],
           ),
         ),

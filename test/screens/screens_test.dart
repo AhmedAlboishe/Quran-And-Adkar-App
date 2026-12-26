@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:quran/app/routes.dart';
 import 'package:quran/data/content/ayah_quotes.dart';
 import 'package:quran/domain/models/dhikr_category.dart';
@@ -41,6 +42,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('رمضان'), findsWidgets);
         await _scrollThrough(tester);
+
+        AppRoutes.openFeedback();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('اكتب ملاحظة'));
+        await tester.pumpAndSettle();
+        expect(find.text('ملاحظة جديدة'), findsOneWidget);
+        await _scrollThrough(tester);
+        Get.back<void>();
+        await tester.pumpAndSettle();
 
         AppRoutes.openDhikr(DhikrCategory.waking);
         await tester.pumpAndSettle();

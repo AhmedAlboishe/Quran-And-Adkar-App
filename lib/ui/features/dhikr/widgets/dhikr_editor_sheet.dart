@@ -7,6 +7,7 @@ import '../../../core/material.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/app_field.dart';
 
 typedef DhikrDraft = ({String text, int repetition});
 
@@ -99,7 +100,11 @@ class _DhikrEditorState extends State<_DhikrEditor> {
               minLines: 3,
               maxLines: 6,
               style: AppText.dhikr(21, 40, palette.text),
-              decoration: _decoration(palette, hint: 'اكتب الذكر هنا'),
+              decoration: fieldDecoration(
+                palette,
+                hint: 'اكتب الذكر هنا',
+                hintStyle: AppText.dhikr(21, 40),
+              ),
             ),
             const SizedBox(height: 20),
             Row(
@@ -111,7 +116,7 @@ class _DhikrEditorState extends State<_DhikrEditor> {
                     child: Text('عدد التكرار', style: label),
                   ),
                 ),
-                _StepButton(
+                StepButton(
                   symbol: '+',
                   label: 'زيادة',
                   onPressed: () => _step(1),
@@ -129,7 +134,7 @@ class _DhikrEditorState extends State<_DhikrEditor> {
                       LengthLimitingTextInputFormatter(5),
                     ],
                     style: AppText.display(24, 32, palette.text),
-                    decoration: _decoration(palette).copyWith(
+                    decoration: fieldDecoration(palette).copyWith(
                       filled: false,
                       contentPadding: const EdgeInsets.symmetric(vertical: 8),
                       enabledBorder: InputBorder.none,
@@ -138,7 +143,7 @@ class _DhikrEditorState extends State<_DhikrEditor> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                _StepButton(
+                StepButton(
                   symbol: '−',
                   label: 'إنقاص',
                   onPressed: () => _step(-1),
@@ -161,61 +166,6 @@ class _DhikrEditorState extends State<_DhikrEditor> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  static InputDecoration _decoration(AppPalette palette, {String? hint}) {
-    OutlineInputBorder border(Color color, [double width = 1]) =>
-        OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: color, width: width),
-        );
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: AppText.dhikr(21, 40, palette.textMuted),
-      errorStyle: AppText.body(13, 20, palette.text),
-      filled: true,
-      fillColor: palette.field,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      enabledBorder: border(palette.textMuted),
-      focusedBorder: border(palette.accent, 2),
-      errorBorder: border(palette.ochre, 2),
-      focusedErrorBorder: border(palette.ochre, 2),
-    );
-  }
-}
-
-class _StepButton extends StatelessWidget {
-  const _StepButton({
-    required this.symbol,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final String symbol;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Tooltip(
-      message: label,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          fixedSize: const Size.square(48),
-          minimumSize: const Size.square(48),
-          padding: EdgeInsets.zero,
-          backgroundColor: palette.field,
-          foregroundColor: palette.text,
-          side: BorderSide(color: palette.textMuted),
-          textStyle: AppText.body(22, 24),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-        child: Text(symbol, semanticsLabel: label),
       ),
     );
   }

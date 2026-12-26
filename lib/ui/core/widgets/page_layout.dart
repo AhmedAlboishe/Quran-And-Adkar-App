@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../../../domain/models/playback.dart';
 import '../material.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_text.dart';
@@ -84,3 +85,15 @@ void showMessage(BuildContext context, String message) =>
           duration: const Duration(milliseconds: 1600),
         ),
       );
+
+/// ينبّه إلى ما تعذّر من تشغيل أو تنزيل، ويسكت عند النجاح.
+void showOutcome(BuildContext context, MediaOutcome outcome) {
+  switch (outcome) {
+    case MediaOutcome.done:
+      break;
+    case MediaOutcome.offline:
+      showMessage(context, 'لا يوجد اتصال بالإنترنت');
+    case MediaOutcome.failed:
+      showMessage(context, 'لم يكتمل الطلب. أعد المحاولة');
+  }
+}

@@ -31,7 +31,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.archPast,
     required this.sheet,
     required this.scrim,
-    required this.frame,
     required this.selection,
     required this.ayahMarker,
     required this.sceneAsset,
@@ -68,7 +67,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     archPast: Color(0xFF174D4A),
     sheet: Color(0xFF1F625E),
     scrim: Color(0x73142426),
-    frame: Color(0xFFC9B98F),
     selection: Color(0x42D8922F),
     ayahMarker: Color(0xFFB8842F),
     sceneAsset: 'assets/images/scenes/aqsa_day.webp',
@@ -105,7 +103,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     archPast: Color(0xFF0F3336),
     sheet: Color(0xFF1A4F50),
     scrim: Color(0x99020A10),
-    frame: Color(0xFF35525C),
     selection: Color(0x42E2AC4C),
     ayahMarker: Color(0xFFC89A4A),
     sceneAsset: 'assets/images/scenes/aqsa_night.webp',
@@ -153,7 +150,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color archPast;
   final Color sheet;
   final Color scrim;
-  final Color frame;
   final Color selection;
   final Color ayahMarker;
   final String sceneAsset;

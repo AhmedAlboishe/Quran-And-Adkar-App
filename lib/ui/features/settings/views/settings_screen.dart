@@ -56,9 +56,18 @@ class SettingsScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 32),
-                      _OccasionsRow(
-                        next: model.nextOccasion,
+                      _PageRow(
+                        title: 'المناسبات الإسلامية',
+                        note: model.nextOccasion,
                         onTap: AppRoutes.openOccasions,
+                        isFirst: true,
+                      ),
+                      _PageRow(
+                        title: 'الملاحظات',
+                        note: model.hasNewReply
+                            ? 'وصلك ردّ جديد'
+                            : 'اقترح أو أبلغ عن مشكلة',
+                        onTap: AppRoutes.openFeedback,
                       ),
                       const SizedBox(height: 32),
                       const Spacer(),
@@ -159,15 +168,24 @@ class _ThemePreview extends StatelessWidget {
   }
 }
 
-class _OccasionsRow extends StatelessWidget {
-  const _OccasionsRow({required this.next, required this.onTap});
+/// سطر يفتح صفحة، ومقابل عنوانه خبر منها.
+class _PageRow extends StatelessWidget {
+  const _PageRow({
+    required this.title,
+    required this.note,
+    required this.onTap,
+    this.isFirst = false,
+  });
 
-  final String next;
+  final String title;
+  final String note;
   final VoidCallback onTap;
+  final bool isFirst;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final line = BorderSide(color: palette.hairline);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -175,19 +193,14 @@ class _OccasionsRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 20),
           decoration: BoxDecoration(
-            border: Border.symmetric(
-              horizontal: BorderSide(color: palette.hairline),
-            ),
+            border: Border(top: isFirst ? line : BorderSide.none, bottom: line),
           ),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                'المناسبات الإسلامية',
-                style: AppText.display(20, 32, palette.text),
-              ),
-              Text(next, style: AppText.body(14, 24, palette.accent)),
+              Text(title, style: AppText.display(20, 32, palette.text)),
+              Text(note, style: AppText.body(14, 24, palette.accent)),
             ],
           ),
         ),

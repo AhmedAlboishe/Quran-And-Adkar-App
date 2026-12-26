@@ -5,6 +5,7 @@ import '../../../../data/services/app_update_service.dart';
 enum AppTab {
   today('اليوم', 'home'),
   mushaf('المصحف', 'mushaf'),
+  listening('الاستماع', 'headphones'),
   adhkar('الأذكار', 'beads'),
   settings('الإعدادات', 'settings');
 

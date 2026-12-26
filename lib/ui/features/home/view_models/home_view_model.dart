@@ -57,6 +57,7 @@ class HomeViewModel extends GetxController {
   late final AppLifecycleListener _lifecycle;
   Map<DhikrCategory, int> _counts = const {};
   int _tasbihCount = 0;
+  bool _isAyahReady = false;
 
   int get tasbihCount => _tasbihCount;
 
@@ -77,8 +78,16 @@ class HomeViewModel extends GetxController {
         '${hijriMonthNames[hijri.month - 1]} ${hijri.year.toArabic()}\u00A0هـ';
   }
 
-  String get ayahReference => 'سورة ${surahs[ayah.surahNumber - 1].name}، '
-      'الآية ${ayah.ayahNumber.toArabic()}';
+  String get ayahReference {
+    final numbers = ayah.ayahNumbers.map((number) => number.toArabic());
+    return 'سورة ${surahs[ayah.surahNumber - 1].name}، '
+        '${numbers.length == 1 ? 'الآية' : 'الآيتان'} ${numbers.join(' و')}';
+  }
+
+  /// هل جُهّز خط المصحف لآية اليوم؟
+  bool get isAyahReady => _isAyahReady;
+
+  bool get isTajweedColored => _quran.isTajweedColored;
 
   ReadingPosition get lastPosition => _quran.lastPosition;
 
@@ -92,7 +101,9 @@ class HomeViewModel extends GetxController {
   void onInit() {
     super.onInit();
     _dhikr.addListener(_loadCounts);
-    _quran.addListener(update);
+    _quran
+      ..addListener(update)
+      ..whenReady(_prepareAyah);
     // قد يعود المستخدم إلى التطبيق وقد تغيّر الوقت أو اليوم.
     _lifecycle = AppLifecycleListener(onResume: update);
     _loadCounts();
@@ -104,6 +115,12 @@ class HomeViewModel extends GetxController {
     _quran.removeListener(update);
     _lifecycle.dispose();
     super.onClose();
+  }
+
+  Future<void> _prepareAyah() async {
+    await _quran.prepareAyah(ayah.surahNumber, ayah.ayahNumber);
+    _isAyahReady = true;
+    update();
   }
 
   Future<void> _loadCounts() async {

@@ -43,6 +43,11 @@ dependencies:
   quran_library: ^5.3.1
   flutter_svg: ^2.5.1
   sqflite: ^2.4.8
+  image_picker: ^1.2.4
+  dio: ^5.11.1
+  video_player: ^2.14.1
+  path_provider: ^2.1.7
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:
@@ -87,6 +92,7 @@ flutter:
     - assets/images/scenes/
     - assets/brand/
     - assets/nav/
+    - assets/icons/
     - assets/data/tadabrApp.db
     - shorebird.yaml
 

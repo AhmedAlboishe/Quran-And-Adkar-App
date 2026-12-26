@@ -3,9 +3,13 @@ import 'dart:developer';
 import 'package:flutter/foundation.dart';
 import 'package:quran_library/quran.dart' as ql;
 
+import '../../domain/models/ayah.dart';
+import '../../domain/models/ayah_mark.dart';
 import '../../domain/models/reading_position.dart';
 import '../../domain/models/reading_ribbon.dart';
 import '../../domain/models/surah.dart';
+import '../../domain/models/surah_intro.dart';
+import '../../utils/annotated_text.dart';
 import '../content/mushaf_index.dart' as index;
 import '../services/key_value_store.dart';
 
@@ -20,6 +24,8 @@ class QuranRepository extends ChangeNotifier {
 
   final KeyValueStore _store;
 
+  final _whenReady = <VoidCallback>[];
+
   bool _isReady = false;
 
   /// هل اكتمل تحميل نص المصحف؟ الفهرس متاح قبله.
@@ -33,11 +39,20 @@ class QuranRepository extends ChangeNotifier {
     try {
       await ql.QuranLibrary.init();
       _isReady = true;
+      for (final callback in _whenReady) {
+        callback();
+      }
+      _whenReady.clear();
       notifyListeners();
     } catch (error, stackTrace) {
       log('تعذّر تحميل المصحف', error: error, stackTrace: stackTrace);
     }
   }
+
+  /// متحكّمات quran_library لا تُستدعى قبل اكتمال تهيئتها، فتنتظرها
+  /// بقية المستودعات من هنا.
+  void whenReady(VoidCallback callback) =>
+      _isReady ? callback() : _whenReady.add(callback);
 
   /// يُقرأ من التخزين مباشرة ليظهر قبل اكتمال تحميل المصحف.
   int get lastPage => (_store.read<int>(_lastPageKey) ?? 1).clamp(1, pageCount);
@@ -52,6 +67,10 @@ class QuranRepository extends ChangeNotifier {
         juz: index.juzStartPages.lastIndexWhere((start) => start <= page) + 1,
       );
 
+  /// مواضع بدايات الأجزاء الثلاثين.
+  List<ReadingPosition> get juzStarts =>
+      index.juzStartPages.map(positionAt).toList();
+
   /// أول [count] كلمة من الصفحة، أو نص فارغ قبل اكتمال التحميل.
   String openingWords(int page, {int count = 8}) {
     if (!_isReady) return '';
@@ -60,6 +79,18 @@ class QuranRepository extends ChangeNotifier {
         .expand((ayah) => ayah.text.trim().split(RegExp(r'\s+')))
         .take(count)
         .join(' ');
+  }
+
+  /// يحمّل خط صفحة الآية وتخطيطها. من دونهما تُرسم الآية مربعات فارغة.
+  Future<void> prepareAyah(int surahNumber, int ayahNumber) async {
+    final page = _controller.getPageNumberByAyahAndSurahNumber(
+      ayahNumber,
+      surahNumber,
+    );
+    await Future.wait([
+      _controller.prewarmQpcV4Pages(page - 1),
+      ql.QuranFontsService.ensurePagesLoaded(page, radius: 0),
+    ]);
   }
 
   /// يضبط الصفحة التي سيفتح عليها المصحف ويحفظها.
@@ -73,24 +104,94 @@ class QuranRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// يُظهر أدوات المكتبة (الصوت والبحث والعلامات) أو يخفيها.
-  void toggleControls() => _controller.showControlToggle();
-
   void clearSelection() => _controller.clearSelection();
 
-  Set<ReadingRibbon> ribbonsOf(ql.AyahModel ayah) => {
+  Ayah ayahOf(ql.AyahModel ayah) {
+    final number = ayah.surahNumber ??
+        _controller.getSurahDataByAyahUQ(ayah.ayahUQNumber).surahNumber;
+    return Ayah(
+      id: ayah.ayahUQNumber,
+      surah: surahs[number - 1],
+      number: ayah.ayahNumber,
+      page: ayah.page,
+      text: ayah.text,
+    );
+  }
+
+  /// الآية بترتيبها في المصحف كله.
+  Ayah ayahById(int id) => ayahOf(_controller.getAyahByUq(id));
+
+  List<Ayah> ayahsOfPage(int page) => _isReady
+      ? _controller.getPageAyahsByIndex(page - 1).map(ayahOf).toList()
+      : const [];
+
+  /// بحث في نص الآيات دون اعتبار التشكيل.
+  List<Ayah> searchAyahs(String query) => !_isReady || query.trim().isEmpty
+      ? const []
+      : _controller.search(query.trim()).map(ayahOf).toList();
+
+  /// يفتح صفحة الآية ويظللها قليلاً ليلمحها القارئ.
+  Future<void> showAyah(Ayah ayah) async {
+    goTo(ayah.page);
+    _controller.toggleAyahSelection(ayah.id, forceAddition: true);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    final selected = _controller.selectedAyahsByUnequeNumber;
+    if (selected.length == 1 && selected.first == ayah.id) clearSelection();
+  }
+
+  SurahIntro? introOf(Surah surah) {
+    final all = _controller.surahsList;
+    if (all.length < surah.number) return null;
+    final data = all[surah.number - 1];
+    return SurahIntro(
+      names: tidyIntro(data.surahNames),
+      namesSource: tidySource(data.surahNamesFromBook),
+      about: tidyIntro(data.surahInfo),
+      aboutSource: tidySource(data.surahInfoFromBook),
+    );
+  }
+
+  bool get isTajweedColored => _isReady && ql.QuranLibrary().isTajweedEnabled;
+
+  void setTajweedColored(bool value) {
+    ql.QuranLibrary().setTajweedEnabled(value);
+    notifyListeners();
+  }
+
+  /// علامات المستخدم كلها، الأحدث أولاً.
+  List<AyahMark> get marks => !_isReady
+      ? const []
+      : [
+          for (final ribbon in ReadingRibbon.values)
+            for (final bookmark
+                in ql.BookmarksCtrl.instance.bookmarks[ribbon.storageCode] ??
+                    const <ql.BookmarkModel>[])
+              AyahMark(
+                id: bookmark.id,
+                ribbon: ribbon,
+                ayah: ayahById(bookmark.ayahId),
+              ),
+        ]
+    ..sort((a, b) => b.id.compareTo(a.id));
+
+  void removeMark(AyahMark mark) {
+    ql.BookmarksCtrl.instance.removeBookmark(mark.id);
+    notifyListeners();
+  }
+
+  Set<ReadingRibbon> ribbonsOf(Ayah ayah) => {
         for (final ribbon in ReadingRibbon.values)
           if (_bookmarks(ayah, ribbon).isNotEmpty) ribbon,
       };
 
-  void toggleRibbon(ql.AyahModel ayah, ReadingRibbon ribbon) {
+  void toggleRibbon(Ayah ayah, ReadingRibbon ribbon) {
     final bookmarks = ql.BookmarksCtrl.instance;
     final existing = _bookmarks(ayah, ribbon);
     if (existing.isEmpty) {
       bookmarks.saveBookmark(
-        surahName: _controller.getSurahDataByAyah(ayah).arabicName,
-        ayahId: ayah.ayahUQNumber,
-        ayahNumber: ayah.ayahNumber,
+        surahName: _controller.getSurahDataByAyahUQ(ayah.id).arabicName,
+        ayahId: ayah.id,
+        ayahNumber: ayah.number,
         page: ayah.page,
         colorCode: ribbon.storageCode,
       );
@@ -103,10 +204,10 @@ class QuranRepository extends ChangeNotifier {
   }
 
   List<ql.BookmarkModel> _bookmarks(
-    ql.AyahModel ayah,
+    Ayah ayah,
     ReadingRibbon ribbon,
   ) =>
       (ql.BookmarksCtrl.instance.bookmarks[ribbon.storageCode] ?? const [])
-          .where((bookmark) => bookmark.ayahId == ayah.ayahUQNumber)
+          .where((bookmark) => bookmark.ayahId == ayah.id)
           .toList();
 }

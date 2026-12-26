@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:quran_library/quran_library.dart' as ql;
 
 import '../data/repositories/settings_repository.dart';
 import '../ui/core/material.dart';
@@ -26,7 +27,11 @@ class TadabburApp extends StatelessWidget {
         getPages: AppRoutes.pages,
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
-          child: child!,
+          // تنبيهات التطبيق تكفي عن تنبيهات المكتبة.
+          child: ql.SnackBarTheme(
+            style: const ql.SnackBarStyle(enabled: false),
+            child: child!,
+          ),
         ),
       ),
     );

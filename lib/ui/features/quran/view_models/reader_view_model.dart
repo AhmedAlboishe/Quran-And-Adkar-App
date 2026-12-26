@@ -1,75 +1,145 @@
+import 'dart:ui' show Offset;
+
 import 'package:get/get.dart';
 import 'package:quran_library/quran.dart' show AyahModel;
 
+import '../../../../data/repositories/auto_scroll_repository.dart';
 import '../../../../data/repositories/quran_repository.dart';
+import '../../../../data/repositories/recitation_repository.dart';
+import '../../../../data/repositories/tasmee_repository.dart';
 import '../../../../data/services/sharing_service.dart';
+import '../../../../domain/models/ayah.dart';
+import '../../../../domain/models/playback.dart';
 import '../../../../domain/models/reading_position.dart';
 import '../../../../domain/models/reading_ribbon.dart';
 import '../../../../domain/models/surah.dart';
-import '../../../../utils/arabic_text.dart';
+import '../../../../domain/models/surah_intro.dart';
+
+/// ما يظهر أسفل صفحة القراءة، ولا يظهر منه إلا واحد.
+enum ReaderPanel { none, tasmee, autoScroll, player }
 
 class ReaderViewModel extends GetxController {
   ReaderViewModel({
     required QuranRepository quran,
+    required RecitationRepository recitation,
+    required AutoScrollRepository autoScroll,
+    required TasmeeRepository tasmee,
     required SharingService sharing,
   })  : _quran = quran,
+        _recitation = recitation,
+        _autoScroll = autoScroll,
+        _tasmee = tasmee,
         _sharing = sharing;
 
+  /// معرّف تحديث صفحة المصحف وحدها، فلا تُبنى مع كل ظهور للأدوات.
+  static const pageId = 'page';
+
   final QuranRepository _quran;
+  final RecitationRepository _recitation;
+  final AutoScrollRepository _autoScroll;
+  final TasmeeRepository _tasmee;
   final SharingService _sharing;
 
   late ReadingPosition _position = _quran.lastPosition;
-  AyahModel? _selected;
+  Ayah? _selected;
+  Offset _pressedAt = Offset.zero;
+  bool _wantsControls = true;
+  bool _wasReady = false;
 
   bool get isReady => _quran.isReady;
-  List<Surah> get surahs => _quran.surahs;
   ReadingPosition get position => _position;
-  AyahModel? get selectedAyah => _selected;
+  Ayah? get selectedAyah => _selected;
 
-  /// «الكهف، الآية ٢٤»
-  String get selectedTitle => switch (_selected) {
-        final ayah? => '${_surahOf(ayah).name}، '
-            'الآية ${ayah.ayahNumber.toArabic()}',
-        null => '',
-      };
+  /// موضع الإصبع حين حُددت الآية، لتظهر قائمتها بجانبها.
+  Offset get pressedAt => _pressedAt;
+  bool get isTajweedColored => _quran.isTajweedColored;
+
+  void setTajweedColored(bool value) => _quran.setTajweedColored(value);
+
+  /// الشريط العلوي. يختفي أثناء تحديد آية أو تمرير تلقائي أو تسميع.
+  bool get areControlsVisible =>
+      _wantsControls &&
+      _selected == null &&
+      !_autoScroll.isActive &&
+      !_tasmee.isOn;
+
+  ReaderPanel get panel {
+    if (_selected != null) return ReaderPanel.none;
+    if (_tasmee.isOn) return ReaderPanel.tasmee;
+    if (_autoScroll.isActive) {
+      return _autoScroll.isPaused ? ReaderPanel.autoScroll : ReaderPanel.none;
+    }
+    return _wantsControls && isReady ? ReaderPanel.player : ReaderPanel.none;
+  }
+
+  /// هل يُغلق زر الرجوع الصفحة، أم يُنهي ما فيها أولاً؟
+  bool get canLeave =>
+      _selected == null && !_autoScroll.isActive && !_tasmee.isOn;
 
   Set<ReadingRibbon> get ribbons => switch (_selected) {
         final ayah? => _quran.ribbonsOf(ayah),
         null => const {},
       };
 
-  Surah _surahOf(AyahModel ayah) {
-    final number = ayah.surahNumber;
-    return number == null ? _position.surah : surahs[number - 1];
-  }
-
   @override
   void onInit() {
     super.onInit();
-    _quran.addListener(update);
+    _wasReady = isReady;
+    _quran.addListener(_onQuranChanged);
+    _autoScroll.addListener(update);
+    _tasmee.addListener(update);
   }
 
   @override
   void onClose() {
-    _quran.removeListener(update);
+    _quran.removeListener(_onQuranChanged);
+    _autoScroll.removeListener(update);
+    _tasmee.removeListener(update);
+    if (_autoScroll.isActive) _autoScroll.close();
+    if (_tasmee.isOn) _tasmee.exit();
     super.onClose();
+  }
+
+  void _onQuranChanged() {
+    if (_wasReady != isReady) {
+      _wasReady = isReady;
+      update([pageId]);
+    }
+    update();
   }
 
   void pageChanged(int pageIndex) {
     _position = _quran.positionAt(pageIndex + 1);
     _selected = null;
+    // قلّب الصفحة ليقرأ، إلا إن كانت التلاوة هي التي قلّبتها.
+    if (!_recitation.isPlaying) _wantsControls = false;
     _quran.markRead(_position.page);
   }
 
-  void jumpTo(Surah surah) {
+  void openSurah(Surah surah) => openPage(surah.startPage);
+
+  void openPage(int page) {
     clearSelection();
-    _position = _quran.positionAt(surah.startPage);
-    _quran.goTo(surah.startPage);
+    _position = _quran.positionAt(page);
+    _quran.goTo(page);
+  }
+
+  void openAyah(Ayah ayah) {
+    clearSelection();
+    _position = _quran.positionAt(ayah.page);
+    _quran.showAyah(ayah);
+  }
+
+  ({Surah surah, SurahIntro intro})? introOf(int surahNumber) {
+    final surah = _quran.surahs[surahNumber - 1];
+    final intro = _quran.introOf(surah);
+    return intro == null ? null : (surah: surah, intro: intro);
   }
 
   // تتولى المكتبة تظليل الآية بعد هذا النداء.
-  void select(AyahModel ayah) {
-    _selected = ayah;
+  void ayahPressed(AyahModel ayah, Offset at) {
+    _pressedAt = at;
+    _selected = _quran.ayahOf(ayah);
     update();
   }
 
@@ -80,8 +150,44 @@ class ReaderViewModel extends GetxController {
     update();
   }
 
-  void pagePressed() =>
-      _selected == null ? _quran.toggleControls() : clearSelection();
+  void pagePressed() {
+    if (_selected != null) return clearSelection();
+    _wantsControls = !_wantsControls;
+    update();
+  }
+
+  /// ينهي الحالة المفتوحة: التحديد، ثم التسميع، ثم التمرير.
+  void leaveMode() {
+    if (_selected != null) {
+      clearSelection();
+    } else if (_tasmee.isOn) {
+      _tasmee.exit();
+    } else if (_autoScroll.isActive) {
+      _autoScroll.close();
+    }
+  }
+
+  Future<MediaOutcome> listen({required bool single}) async {
+    final ayah = _selected;
+    if (ayah == null) return MediaOutcome.failed;
+    clearSelection();
+    _wantsControls = true;
+    update();
+    return _recitation.play(ayah.id, single: single);
+  }
+
+  Future<void> startAutoScroll() async {
+    clearSelection();
+    _wantsControls = false;
+    _autoScroll.start(_position.page);
+  }
+
+  Future<void> startTasmee() async {
+    clearSelection();
+    _wantsControls = false;
+    if (_recitation.isOpen) await _recitation.close();
+    await _tasmee.enter();
+  }
 
   void toggleRibbon(ReadingRibbon ribbon) {
     if (_selected case final ayah?) _quran.toggleRibbon(ayah, ribbon);
@@ -89,7 +195,7 @@ class ReaderViewModel extends GetxController {
 
   Future<void> copySelected() async {
     if (_selected case final ayah?) {
-      await _sharing.copy('{${ayah.text}}\n[$selectedTitle]');
+      await _sharing.copy('{${ayah.text}}\n[${ayah.title}]');
     }
   }
 }

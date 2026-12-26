@@ -6,6 +6,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_text.dart';
 import '../../dhikr/views/dhikr_categories_screen.dart';
 import '../../home/views/home_screen.dart';
+import '../../listening/views/listening_screen.dart';
 import '../../quran/views/surahs_screen.dart';
 import '../../settings/views/settings_screen.dart';
 import '../view_models/shell_view_model.dart';
@@ -16,6 +17,7 @@ class ShellScreen extends GetView<ShellViewModel> {
   static const _screens = {
     AppTab.today: HomeScreen(),
     AppTab.mushaf: SurahsScreen(),
+    AppTab.listening: ListeningScreen(),
     AppTab.adhkar: DhikrCategoriesScreen(),
     AppTab.settings: SettingsScreen(),
   };

@@ -19,18 +19,10 @@ class VerseScene extends StatelessWidget {
 
   final String greeting;
   final String date;
-  final String ayah;
+  final Widget ayah;
   final String reference;
   final VoidCallback onCopy;
   final ValueChanged<Rect?> onShare;
-
-  /// يصغر الخط كلما طالت الآية كي يبقى المشهد ظاهراً دون تمرير طويل.
-  static TextStyle _ayahStyle(int length, Color color) => switch (length) {
-        <= 130 => AppText.quran(34, 64, color),
-        <= 260 => AppText.quran(28, 54, color),
-        <= 420 => AppText.quran(24, 47, color),
-        _ => AppText.quran(21, 41, color),
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +64,7 @@ class VerseScene extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            Text(ayah, style: _ayahStyle(ayah.length, color)),
+            ayah,
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
