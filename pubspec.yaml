@@ -99,6 +99,7 @@ flutter:
     - assets/icons/
     - assets/data/tadabrApp.db
     - shorebird.yaml
+    - assets/launcher/
 
   fonts:
     # عناوين الواجهة
