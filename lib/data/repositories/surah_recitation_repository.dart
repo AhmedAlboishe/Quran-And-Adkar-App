@@ -89,6 +89,7 @@ class SurahRecitationRepository extends ChangeNotifier {
   }
 
   Future<MediaOutcome> play(Surah surah, {Duration? from}) async {
+    if (!_reader.hasSurah(surah.number)) return MediaOutcome.unrecorded;
     if (!_network.isOnline && !isStored(surah.number)) {
       return MediaOutcome.offline;
     }
@@ -127,12 +128,14 @@ class SurahRecitationRepository extends ChangeNotifier {
 
   int get reciterIndex => _state.surahReaderIndex.value;
 
-  String get reciterName =>
-      ql.ReadersConstants.activeSurahReaders[reciterIndex].name;
+  ql.ReaderInfo get _reader =>
+      ql.ReadersConstants.activeSurahReaders[reciterIndex];
+
+  String get reciterName => _reader.name;
 
   /// دالة المكتبة المقابلة تغلق نافذة من واجهتها، فنعيد خطواتها دونها.
-  Future<void> selectReciter(int index) async {
-    if (index == reciterIndex) return;
+  Future<MediaOutcome> selectReciter(int index) async {
+    if (index == reciterIndex) return MediaOutcome.done;
     final wasPlaying = isPlaying;
     await _state.stopAllAudio();
     await _state.box.write(
@@ -144,7 +147,7 @@ class SurahRecitationRepository extends ChangeNotifier {
     _state.lastPosition.value = 0;
     _audio.update(['change_surah_reader']);
     notifyListeners();
-    if (wasPlaying) await play(current);
+    return wasPlaying ? await play(current) : MediaOutcome.done;
   }
 
   bool isStored(int surahNumber) =>
@@ -158,6 +161,7 @@ class SurahRecitationRepository extends ChangeNotifier {
   /// ينزّل السورة ثم يشغّلها من الجهاز.
   Future<MediaOutcome> download(Surah surah) async {
     if (_downloading != null) return MediaOutcome.failed;
+    if (!_reader.hasSurah(surah.number)) return MediaOutcome.unrecorded;
     if (!_network.isOnline) return MediaOutcome.offline;
     _downloading = surah.number;
     notifyListeners();

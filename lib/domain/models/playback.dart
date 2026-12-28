@@ -24,6 +24,9 @@ class PlaybackProgress {
 enum MediaOutcome {
   done,
   offline,
+
+  /// لا تسجيل للسورة عند القارئ المختار.
+  unrecorded,
   failed;
 
   bool get isDone => this == done;

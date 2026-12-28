@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../../domain/models/playback.dart';
 import '../../../core/material.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_text.dart';
@@ -19,7 +20,9 @@ class PlayerPanel extends StatelessWidget {
       reciters: model.reciters,
       selected: model.reciterIndex,
     );
-    if (index != null) await model.selectReciter(index);
+    if (index == null) return;
+    final outcome = await model.selectReciter(index);
+    if (context.mounted) showOutcome(context, outcome);
   }
 
   @override
@@ -29,8 +32,8 @@ class PlayerPanel extends StatelessWidget {
     return GetBuilder<PlayerViewModel>(
       builder: (model) {
         final isOpen = model.isOpen;
-        Future<void> toggle() async {
-          final outcome = await model.toggle();
+        Future<void> run(Future<MediaOutcome> Function() action) async {
+          final outcome = await action();
           if (context.mounted) showOutcome(context, outcome);
         }
 
@@ -87,9 +90,9 @@ class PlayerPanel extends StatelessWidget {
                       size: 24,
                       nextLabel: 'الآية التالية',
                       previousLabel: 'الآية السابقة',
-                      onToggle: toggle,
-                      onNext: model.next,
-                      onPrevious: model.previous,
+                      onToggle: () => run(model.toggle),
+                      onNext: () => run(model.next),
+                      onPrevious: () => run(model.previous),
                     ),
                     AppIconButton(
                       AppIcons.close,
@@ -104,7 +107,7 @@ class PlayerPanel extends StatelessWidget {
                       tooltip: 'تشغيل',
                       size: 24,
                       color: color,
-                      onPressed: toggle,
+                      onPressed: () => run(model.toggle),
                     ),
                 ],
               ),

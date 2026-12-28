@@ -7,6 +7,7 @@ import 'package:quran/data/repositories/recitation_repository.dart';
 import 'package:quran/data/repositories/tasmee_repository.dart';
 import 'package:quran/data/services/sharing_service.dart';
 import 'package:quran/domain/models/ayah_mark.dart';
+import 'package:quran/domain/models/playback.dart';
 import 'package:quran/domain/models/reading_ribbon.dart';
 import 'package:quran/domain/models/surah_intro.dart';
 import 'package:quran/domain/models/tasmee.dart';
@@ -319,6 +320,42 @@ void main() {
       expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
     });
   }
+
+  testWidgets('سلايدر حجم الخط في إعدادات القراءة', (tester) async {
+    await pumpApp(tester);
+    final quran = Get.find<QuranRepository>() as FakeQuran;
+    await _openReader(tester);
+    showReaderSettings(_context);
+    await _settle(tester);
+
+    final slider = find.bySemanticsLabel('حجم الخط').last;
+    expect(find.text('صفحة المصحف'), findsOneWidget);
+
+    // أكبر الخط في اليسار، والاختيار يُحفظ عند رفع الإصبع.
+    await tester.drag(slider, const Offset(-600, 0));
+    await _settle(tester);
+    expect(quran.textSizeStep, QuranRepository.textSizeSteps);
+    expect(quran.savedTextSize, QuranRepository.textSizeSteps);
+    expect(find.text('٣٩٠٪'), findsOneWidget);
+
+    await tester.drag(slider, const Offset(600, 0));
+    await _settle(tester);
+    expect(quran.savedTextSize, 0);
+    expect(find.text('صفحة المصحف'), findsOneWidget);
+  });
+
+  testWidgets('السورة غير المسجلة عند القارئ يُنبَّه إليها', (tester) async {
+    await pumpApp(tester);
+    await _openReader(tester);
+    (Get.find<QuranRepository>() as FakeQuran).pageAyahs = [ayah()];
+    (Get.find<RecitationRepository>() as FakeRecitation).outcome =
+        MediaOutcome.unrecorded;
+    showAppSheet<void>(_context, builder: (_) => const PlayerPanel());
+    await _settle(tester);
+    await tester.tap(find.byTooltip('تشغيل').hitTestable());
+    await _settle(tester);
+    expect(find.text('لا تسجيل لهذه السورة بصوت هذا القارئ'), findsOneWidget);
+  });
 
   testWidgets('تعذّر الشبكة يُقال بالعربية', (tester) async {
     await pumpApp(tester);

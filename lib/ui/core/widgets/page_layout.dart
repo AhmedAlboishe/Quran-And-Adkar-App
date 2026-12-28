@@ -93,6 +93,8 @@ void showOutcome(BuildContext context, MediaOutcome outcome) {
       break;
     case MediaOutcome.offline:
       showMessage(context, 'لا يوجد اتصال بالإنترنت');
+    case MediaOutcome.unrecorded:
+      showMessage(context, 'لا تسجيل لهذه السورة بصوت هذا القارئ');
     case MediaOutcome.failed:
       showMessage(context, 'لم يكتمل الطلب. أعد المحاولة');
   }

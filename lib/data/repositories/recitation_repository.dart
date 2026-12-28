@@ -78,6 +78,9 @@ class RecitationRepository extends ChangeNotifier {
       );
 
   Future<MediaOutcome> play(int ayahId, {required bool single}) async {
+    if (!_reader.hasSurah(_quran.ayahById(ayahId).surah.number)) {
+      return MediaOutcome.unrecorded;
+    }
     _state
       ..isPlayingSurahsMode = false
       // يفحص validateBeforePlayAyah ملف الآية الحالية.
@@ -97,22 +100,24 @@ class RecitationRepository extends ChangeNotifier {
   Future<MediaOutcome> resume() =>
       play(_state.currentAyahUniqueNumber.value, single: isSingle);
 
-  Future<void> next() => _skip(1);
+  Future<MediaOutcome> next() => _skip(1);
 
-  Future<void> previous() => _skip(-1);
+  Future<MediaOutcome> previous() => _skip(-1);
 
-  Future<void> _skip(int by) async {
+  Future<MediaOutcome> _skip(int by) async {
     final id = _state.currentAyahUniqueNumber.value + by;
-    if (id < 1 || id > _quran.ayahCount) return;
+    if (id < 1 || id > _quran.ayahCount) return MediaOutcome.done;
     final target = _quran.ayahById(id);
     if (!isSingle && target.surah.number == current.surah.number) {
-      return by > 0
-          ? _audio.skipNextAyah(Get.context!, id - by)
-          : _audio.skipPreviousAyah(Get.context!, id - by);
+      by > 0
+          ? await _audio.skipNextAyah(Get.context!, id - by)
+          : await _audio.skipPreviousAyah(Get.context!, id - by);
+      return MediaOutcome.done;
     }
+    if (!_reader.hasSurah(target.surah.number)) return MediaOutcome.unrecorded;
     // لا تنتقل المكتبة بين السور، ولا تعيد تشغيل الآية المفردة.
     _quran.goTo(target.page);
-    await play(id, single: isSingle);
+    return play(id, single: isSingle);
   }
 
   Future<void> seek(Duration position) => _state.audioPlayer.seek(position);
@@ -131,12 +136,14 @@ class RecitationRepository extends ChangeNotifier {
 
   int get reciterIndex => _state.ayahReaderIndex.value;
 
-  String get reciterName =>
-      ql.ReadersConstants.activeAyahReaders[reciterIndex].name;
+  ql.ReaderInfo get _reader =>
+      ql.ReadersConstants.activeAyahReaders[reciterIndex];
+
+  String get reciterName => _reader.name;
 
   /// دالة المكتبة المقابلة تغلق نافذة من واجهتها، فنكتب الاختيار مباشرة.
-  Future<void> selectReciter(int index) async {
-    if (index == reciterIndex) return;
+  Future<MediaOutcome> selectReciter(int index) async {
+    if (index == reciterIndex) return MediaOutcome.done;
     final wasPlaying = isPlaying;
     if (wasPlaying) await pause();
     await _state.box.write(
@@ -150,7 +157,7 @@ class RecitationRepository extends ChangeNotifier {
     _state.ayahReaderIndex.value = index;
     _audio.update(['change_ayah_reader']);
     notifyListeners();
-    if (wasPlaying) await resume();
+    return wasPlaying ? await resume() : MediaOutcome.done;
   }
 
   /// هل تُحفظ الآيات المسموعة على الجهاز؟
@@ -192,6 +199,7 @@ class RecitationRepository extends ChangeNotifier {
       _audio.isAyahSurahFullyDownloaded(surahNumber);
 
   Future<MediaOutcome> downloadSurah(int surahNumber) async {
+    if (!_reader.hasSurah(surahNumber)) return MediaOutcome.unrecorded;
     if (!_network.isOnline) return MediaOutcome.offline;
     await _audio.startDownloadAyahSurah(surahNumber);
     return await isSurahStored(surahNumber)
