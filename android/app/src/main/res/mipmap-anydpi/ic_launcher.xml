@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة إشعار التلاوة، لا أيقونة التطبيق (تلك launcher_icon). لا تحذفها:
+     تطلبها audio_service باسمها وقت التشغيل فلا يظهر استعمالها في الشيفرة،
+     ومن دونها ينهار التطبيق عند تشغيل أي سورة.
+     الشكل من lib/ui/core/ornaments/brand_mark.dart، أبيض على شفاف كما يشترط أندرويد. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+  <group android:translateY="-4">
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M252.0,164.0 L215.7,127.7 L215.7,76.3 L164.3,76.3 L128.0,40.0 L91.7,76.3 L40.3,76.3 L40.3,127.7 L4.0,164.0 L40.0,164.0 L65.8,138.2 L65.8,101.8 L102.2,101.8 L128.0,76.0 L153.8,101.8 L190.2,101.8 L190.2,138.2 L216.0,164.0 Z" />
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M82,164 A46,46 0 0,1 174,164 Z" />
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M4,182 C48,168 100,170 128,194 C156,170 208,168 252,182 L252,210 C208,196 156,198 128,224 C100,198 48,196 4,210 Z" />
+  </group>
+</vector>
