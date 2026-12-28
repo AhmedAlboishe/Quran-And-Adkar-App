@@ -1,2 +1,2 @@
 /// يطابق رقم الإصدار في pubspec.yaml، ويتحقق اختبار من ذلك.
-const appVersion = '1.6.0';
+const appVersion = '2.0.0';
