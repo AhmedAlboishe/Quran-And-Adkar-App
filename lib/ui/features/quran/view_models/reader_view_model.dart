@@ -59,6 +59,17 @@ class ReaderViewModel extends GetxController {
 
   void setTajweedColored(bool value) => _quran.setTajweedColored(value);
 
+  int get textSizeSteps => QuranRepository.textSizeSteps;
+  int get textSizeStep => _quran.textSizeStep;
+
+  /// الدرجة صفر هي صفحة المصحف كما طُبعت.
+  String textSizeLabel(int step) => step == 0
+      ? 'صفحة المصحف'
+      : '${QuranRepository.textPercentAt(step).toArabic()}٪';
+
+  void setTextSizeStep(int step) => _quran.setTextSizeStep(step);
+  void saveTextSize() => _quran.saveTextSize();
+
   /// الشريط العلوي. يختفي أثناء تحديد آية أو تمرير تلقائي أو تسميع.
   bool get areControlsVisible =>
       _wantsControls &&

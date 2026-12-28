@@ -51,11 +51,12 @@ class PlayerViewModel extends GetxController {
     return _recitation.play(ayahs.first.id, single: false);
   }
 
-  Future<void> next() => _recitation.next();
-  Future<void> previous() => _recitation.previous();
+  Future<MediaOutcome> next() => _recitation.next();
+  Future<MediaOutcome> previous() => _recitation.previous();
   Future<void> seek(Duration position) => _recitation.seek(position);
   Future<void> close() => _recitation.close();
-  Future<void> selectReciter(int index) => _recitation.selectReciter(index);
+  Future<MediaOutcome> selectReciter(int index) =>
+      _recitation.selectReciter(index);
   void setKeepsPlayed(bool value) => _recitation.setKeepsPlayed(value);
   void setKeepsOnMobileData(bool value) =>
       _recitation.setKeepsOnMobileData(value);

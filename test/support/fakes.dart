@@ -149,6 +149,21 @@ class FakeQuran extends QuranRepository {
     notifyListeners();
   }
 
+  /// آخر درجة حُفظت لحجم الخط.
+  int? savedTextSize;
+
+  @override
+  int textSizeStep = 0;
+
+  @override
+  void setTextSizeStep(int step) {
+    textSizeStep = step;
+    notifyListeners();
+  }
+
+  @override
+  void saveTextSize() => savedTextSize = textSizeStep;
+
   /// آيات كل صفحة، فالمصحف الحقيقي لا يُحمّل في الاختبارات.
   List<Ayah> pageAyahs = const [];
 
@@ -323,9 +338,10 @@ class FakeRecitation extends RecitationRepository {
   }
 
   @override
-  Future<void> selectReciter(int index) async {
+  Future<MediaOutcome> selectReciter(int index) async {
     reciterIndex = index;
     notifyListeners();
+    return outcome;
   }
 
   @override

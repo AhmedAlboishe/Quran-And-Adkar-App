@@ -47,6 +47,13 @@ void main() {
     expect(juzStartPages[25], 502);
   });
 
+  test('درجات حجم الخط: أولها صفحة المصحف وآخرها أكبر تكبير', () {
+    expect(QuranRepository.textPercentAt(0), 100);
+    // أول درجة تتجاوز الحد الذي تبقى دونه صفحة المصحف.
+    expect(QuranRepository.textPercentAt(1), 140);
+    expect(QuranRepository.textPercentAt(QuranRepository.textSizeSteps), 390);
+  });
+
   test('الرواية تُقرأ من التخزين قبل تحميل المصحف', () {
     QuranRepository stored(Map<String, Object> values) =>
         QuranRepository(FakeStore(values));

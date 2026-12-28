@@ -17,13 +17,15 @@ import 'ayah_downloads_sheet.dart';
 import 'reciter_sheet.dart';
 import 'riwayah_sheet.dart';
 
-/// إعدادات القراءة: الرواية والتجويد والتلاوة والتمرير.
+/// إعدادات القراءة: الرواية والتجويد وحجم الخط والتلاوة والتمرير.
 Future<void> showReaderSettings(BuildContext context) => showAppSheet(
       context,
       builder: (context) => const SheetScroll(
         title: 'إعدادات القراءة',
         children: [
           _RiwayahSettings(),
+          SizedBox(height: 16),
+          _TextSizeSettings(),
           SizedBox(height: 24),
           _RecitationSettings(),
           SizedBox(height: 28),
@@ -100,6 +102,48 @@ class _TajweedToggle extends StatelessWidget {
       );
 }
 
+class _TextSizeSettings extends StatelessWidget {
+  const _TextSizeSettings();
+
+  @override
+  Widget build(BuildContext context) => GetBuilder<ReaderViewModel>(
+        builder: (model) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              spacing: 16,
+              children: [
+                Text(
+                  'حجم الخط',
+                  style: AppText.body(16, 26, context.palette.text),
+                ),
+                Expanded(
+                  child: Text(
+                    model.textSizeLabel(model.textSizeStep),
+                    textAlign: TextAlign.end,
+                    style: AppText.body(15, 24, context.palette.accent),
+                  ),
+                ),
+              ],
+            ),
+            AppSlider(
+              value: model.textSizeStep.toDouble(),
+              max: model.textSizeSteps.toDouble(),
+              divisions: model.textSizeSteps,
+              semanticsLabel: 'حجم الخط',
+              semanticsValue: (step) => model.textSizeLabel(step.round()),
+              onChanged: (step) => model.setTextSizeStep(step.round()),
+              onChangeEnd: (_) => model.saveTextSize(),
+            ),
+            Text(
+              'بعد صفحة المصحف يُعرض النص متصلاً ويُقرأ بالتمرير',
+              style: AppText.body(14, 22, context.palette.textMuted),
+            ),
+          ],
+        ),
+      );
+}
+
 class _RecitationSettings extends StatelessWidget {
   const _RecitationSettings();
 
@@ -118,7 +162,9 @@ class _RecitationSettings extends StatelessWidget {
                   reciters: model.reciters,
                   selected: model.reciterIndex,
                 );
-                if (index != null) await model.selectReciter(index);
+                if (index == null) return;
+                final outcome = await model.selectReciter(index);
+                if (context.mounted) showOutcome(context, outcome);
               },
             ),
             _LinkRow(

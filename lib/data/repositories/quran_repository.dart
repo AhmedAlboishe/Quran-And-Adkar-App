@@ -249,6 +249,43 @@ class QuranRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// درجات حجم الخط بعد صفحة المصحف.
+  static final textSizeSteps = _textStepAt(ql.QuranCtrl.maxTextScale);
+
+  /// ما تزيده كل درجة على حجم الخط.
+  static const _textScaleStep = .1;
+
+  static int _textStepAt(double scale) =>
+      ((scale - ql.QuranCtrl.pageTextScaleLimit) / _textScaleStep).round();
+
+  static double _textScaleAt(int step) =>
+      step == 0 ? 1 : ql.QuranCtrl.pageTextScaleLimit + step * _textScaleStep;
+
+  /// درجة حجم الخط، يغيّرها أيضاً التكبير بإصبعين.
+  ///
+  /// أسطر المصحف ثابتة فلا يكبر خطها وحده: الدرجة صفر صفحته كما طُبعت، وما
+  /// بعدها نص متصل يُقرأ بالتمرير.
+  int get textSizeStep {
+    final scale = _isReady ? _controller.state.scaleFactor.value : 1.0;
+    return scale <= ql.QuranCtrl.pageTextScaleLimit
+        ? 0
+        : _textStepAt(scale).clamp(1, textSizeSteps);
+  }
+
+  /// حجم الخط عند الدرجة إلى حجمه في صفحة المصحف، بالمئة.
+  static int textPercentAt(int step) => (_textScaleAt(step) * 100).round();
+
+  void setTextSizeStep(int step) {
+    if (!_isReady || step == textSizeStep) return;
+    _controller.setTextScale(_textScaleAt(step));
+    notifyListeners();
+  }
+
+  /// يحفظ الحجم للجلسات القادمة بعد انتهاء السحب.
+  void saveTextSize() {
+    if (_isReady) _controller.saveTextScale();
+  }
+
   /// علامات المستخدم كلها، الأحدث أولاً.
   List<AyahMark> get marks => !_isReady
       ? const []

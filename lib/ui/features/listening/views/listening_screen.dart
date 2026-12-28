@@ -99,7 +99,11 @@ class _Player extends StatelessWidget {
                                 selected: model.reciterIndex,
                               );
                               if (index != null) {
-                                await model.selectReciter(index);
+                                final outcome =
+                                    await model.selectReciter(index);
+                                if (context.mounted) {
+                                  showOutcome(context, outcome);
+                                }
                               }
                             },
                           ),

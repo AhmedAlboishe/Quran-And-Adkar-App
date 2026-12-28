@@ -60,7 +60,8 @@ class ListeningViewModel extends GetxController {
   Future<void> previous() => _recitation.previous();
 
   Future<void> seek(Duration position) => _recitation.seek(position);
-  Future<void> selectReciter(int index) => _recitation.selectReciter(index);
+  Future<MediaOutcome> selectReciter(int index) =>
+      _recitation.selectReciter(index);
 
   Future<MediaOutcome> download(Surah surah) => _recitation.download(surah);
   void cancelDownload() => _recitation.cancelDownload();
