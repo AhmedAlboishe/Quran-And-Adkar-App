@@ -65,7 +65,6 @@ class MushafView extends StatelessWidget {
               parentContext: context,
               isDark: isDark,
               appLanguageCode: 'ar',
-              appIconPathForPlayAudioInBackground: 'assets/launcher/icon.png',
               backgroundColor: palette.paper,
               textColor: palette.text,
               ayahIconColor: palette.ayahMarker,

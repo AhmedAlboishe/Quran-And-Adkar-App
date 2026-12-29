@@ -75,7 +75,9 @@ class QuranRepository extends ChangeNotifier {
 
   Future<void> initialize() async {
     try {
-      await ql.QuranLibrary.init();
+      await ql.QuranLibrary.init(
+        appIconPathForPlayAudioInBackground: 'assets/launcher/icon.png',
+      );
       _isReady = true;
       _followRiwayah();
       // تتبدّل الرواية قبل أن تكمل المكتبة ضبط الصفحة والعلامات عليها.
